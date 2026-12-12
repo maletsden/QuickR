@@ -1,13 +1,14 @@
 import QRCodeStyling from 'qr-code-styling';
 
 import './style.css';
+import { canCopyImage, copyPngBlob } from './clipboard';
 import { contrastWarnings } from './contrast';
 import type { ContrastWarning } from './contrast';
 import { requireElement } from './dom';
 import { fileBaseName } from './fileName';
 import { ACCEPTED_LOGO_TYPES, loadLogo } from './logo';
 import { buildQrOptions, errorCorrectionFor, exportSizePx, minimumSizePx, tryModuleCount } from './qrOptions';
-import { loadSettings, openStorage, saveSettings } from './settings';
+import { loadSettings, openStorage, resetSettings, saveSettings } from './settings';
 import {
   LOGO_SIZE_DEFAULT,
   LOGO_SIZE_MAX,
@@ -27,6 +28,10 @@ const PREVIEW_DEBOUNCE_MS = 150;
 // high-DPI screens; a scaled SVG shows seams between modules.
 const PREVIEW_RENDER_PX = 640;
 const EMPTY_TEXT = 'Paste a link to start';
+const COPY_TEXT = 'Copy';
+const COPIED_TEXT = 'Copied';
+const COPIED_FEEDBACK_MS = 1500;
+const COPY_ERROR = 'Could not copy image. Use Download instead.';
 
 const CONTRAST_MESSAGES: Record<ContrastWarning, string> = {
   'low-contrast': 'Low contrast between code and background. Some scanners may fail to read it.',
@@ -49,6 +54,8 @@ const marginInput = requireElement<HTMLInputElement>('margin');
 const marginValue = requireElement<HTMLOutputElement>('margin-value');
 const sizeChips = requireElement<HTMLDivElement>('size-chips');
 const sizeCustomInput = requireElement<HTMLInputElement>('size-custom');
+const resetButton = requireElement<HTMLButtonElement>('reset-settings');
+const copyButton = requireElement<HTMLButtonElement>('copy');
 const downloadButton = requireElement<HTMLButtonElement>('download');
 const previewTile = requireElement<HTMLDivElement>('preview-tile');
 const previewEmpty = requireElement<HTMLParagraphElement>('preview-empty');
@@ -65,8 +72,11 @@ let logoLoadId = 0;
 let currentInput: QrInput | null = null;
 // Pixel width of the exported file for currentInput; null when the chosen PNG size is too small or there is no code.
 let currentExportPx: number | null = null;
+// Shown until the next successful copy or settings change.
+let copyError: string | null = null;
 let preview: QRCodeStyling | null = null;
 let renderTimer: number | undefined;
+let copiedTimer: number | undefined;
 
 function presetRadios(): NodeListOf<HTMLInputElement>
 {
@@ -190,7 +200,13 @@ function clearPreview(): void
   previewTile.hidden = true;
   previewEmpty.hidden = false;
   previewEmpty.textContent = EMPTY_TEXT;
-  downloadButton.disabled = true;
+  setExportEnabled(false);
+}
+
+function setExportEnabled(enabled: boolean): void
+{
+  downloadButton.disabled = !enabled;
+  copyButton.disabled = !enabled;
 }
 
 function render(): void
@@ -250,7 +266,8 @@ function render(): void
 
   const minimumPngSizePx = minimumSizePx(moduleCount, settings.marginModules);
   currentExportPx = exportSizePx(settings.format, settings.sizePx, minimumPngSizePx);
-  downloadButton.disabled = currentExportPx === null;
+  // In SVG mode the copied PNG is raised to the minimum, so both buttons follow the same rule.
+  setExportEnabled(currentExportPx !== null);
   if (currentExportPx === null)
   {
     messages.push(`PNG size too small for this URL. Use at least ${minimumPngSizePx} px.`);
@@ -263,6 +280,10 @@ function render(): void
   if (settings.scheme === 'http')
   {
     messages.push(HTTP_NOTE);
+  }
+  if (copyError !== null)
+  {
+    messages.push(copyError);
   }
   showMessages(messages);
 }
@@ -300,6 +321,7 @@ async function onLogoChange(): Promise<void>
   {
     return;
   }
+  copyError = null;
   if ('error' in result)
   {
     // Keep the previous logo, if any.
@@ -319,6 +341,7 @@ function onLogoRemove(): void
   logoLoadId++;
   logoDataUrl = null;
   logoError = null;
+  copyError = null;
   logoRemoveButton.disabled = true;
   logoSizeInput.disabled = true;
   render();
@@ -362,13 +385,69 @@ async function download(): Promise<void>
   await code.download({ name: fileBaseName(currentInput.data), extension });
 }
 
+async function rasterPng(code: QRCodeStyling): Promise<Blob>
+{
+  const data = await code.getRawData('png');
+  // In the browser qr-code-styling returns a Blob; null means the canvas could not be encoded.
+  if (!(data instanceof Blob))
+  {
+    throw new Error('QuickR: PNG could not be rendered for the clipboard.');
+  }
+  return data;
+}
+
+function showCopied(): void
+{
+  copyError = null;
+  copyButton.textContent = COPIED_TEXT;
+  window.clearTimeout(copiedTimer);
+  copiedTimer = window.setTimeout(() =>
+  {
+    copyButton.textContent = COPY_TEXT;
+  }, COPIED_FEEDBACK_MS);
+  render();
+}
+
+function showCopyFailed(): void
+{
+  copyError = COPY_ERROR;
+  render();
+}
+
+function copyImage(): void
+{
+  // Apply a change still waiting in the debounce, so the image matches the controls.
+  window.clearTimeout(renderTimer);
+  render();
+  if (currentInput === null || currentExportPx === null)
+  {
+    return;
+  }
+  // Clipboards take PNG everywhere, so Copy rasterizes even in SVG mode.
+  const code = new QRCodeStyling(buildQrOptions(currentInput, currentExportPx, 'canvas'));
+  copyPngBlob(rasterPng(code)).then(showCopied, showCopyFailed);
+}
+
+function onReset(): void
+{
+  copyError = null;
+  // URL and logo are content, not settings, so they stay.
+  settings = resetSettings(settings);
+  saveSettings(storage, settings);
+  populateControls();
+  render();
+}
+
 createSizeChips();
 applyBounds();
 populateControls();
+copyButton.hidden = !canCopyImage();
 
 urlInput.addEventListener('input', onUrlInput);
 controlsForm.addEventListener('input', (event) =>
 {
+  // The copy error described the previous image; any change makes it stale.
+  copyError = null;
   const target = event.target;
   // These controls have their own handlers that schedule the render.
   if (target === urlInput || target === sizeCustomInput || target === logoInput)
@@ -396,6 +475,8 @@ for (const radio of sizeRadios())
 }
 sizeCustomInput.addEventListener('input', onSizeCustomInput);
 sizeCustomInput.addEventListener('change', onSizeCustomChange);
+copyButton.addEventListener('click', copyImage);
 downloadButton.addEventListener('click', () => void download());
+resetButton.addEventListener('click', onReset);
 
 render();
