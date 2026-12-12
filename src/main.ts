@@ -9,6 +9,8 @@ import { fileBaseName } from './fileName';
 import { ACCEPTED_LOGO_TYPES, loadLogo } from './logo';
 import { buildQrOptions, errorCorrectionFor, exportSizePx, minimumSizePx, tryModuleCount } from './qrOptions';
 import { loadSettings, openStorage, resetSettings, saveSettings } from './settings';
+import { COLOR_SWATCHES, SWATCH_BACKGROUND, matchingSwatch } from './swatches';
+import type { ColorSwatch } from './swatches';
 import {
   LOGO_SIZE_DEFAULT,
   LOGO_SIZE_MAX,
@@ -21,6 +23,7 @@ import {
   SIZE_PX_MIN,
 } from './types';
 import type { DownloadExtension, PresetId, QrInput, QrSettings, Scheme } from './types';
+import { createDesignThumbnails } from './ui/thumbnails';
 import { buildUrl, splitScheme, toQrData } from './url';
 
 const PREVIEW_DEBOUNCE_MS = 150;
@@ -42,6 +45,9 @@ const HTTP_NOTE = 'Some phones warn before opening http:// links.';
 const schemeSelect = requireElement<HTMLSelectElement>('scheme');
 const urlInput = requireElement<HTMLInputElement>('url');
 const controlsForm = requireElement<HTMLFormElement>('controls');
+const designOptions = requireElement<HTMLFieldSetElement>('design-options');
+const swatchGroup = requireElement<HTMLDivElement>('swatches');
+const swapColorsButton = requireElement<HTMLButtonElement>('swap-colors');
 const foregroundInput = requireElement<HTMLInputElement>('foreground');
 const backgroundInput = requireElement<HTMLInputElement>('background');
 const transparentInput = requireElement<HTMLInputElement>('transparent');
@@ -77,6 +83,7 @@ let copyError: string | null = null;
 let preview: QRCodeStyling | null = null;
 let renderTimer: number | undefined;
 let copiedTimer: number | undefined;
+const designThumbnails = createDesignThumbnails(designOptions);
 
 function presetRadios(): NodeListOf<HTMLInputElement>
 {
@@ -107,6 +114,30 @@ function createSizeChips(): void
     text.textContent = String(sizePx);
     chip.append(radio, text);
     sizeChips.append(chip);
+  }
+}
+
+function createSwatches(): void
+{
+  for (const swatch of COLOR_SWATCHES)
+  {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'swatch';
+    button.style.background = swatch.foreground;
+    button.setAttribute('aria-label', swatch.name);
+    button.dataset.foreground = swatch.foreground;
+    button.addEventListener('click', () => onSwatchClick(swatch));
+    swatchGroup.append(button);
+  }
+}
+
+function updateSwatches(): void
+{
+  const active = matchingSwatch(settings.foreground, settings.background, settings.transparentBackground);
+  for (const button of swatchGroup.querySelectorAll<HTMLButtonElement>('.swatch'))
+  {
+    button.setAttribute('aria-pressed', String(button.dataset.foreground === active?.foreground));
   }
 }
 
@@ -217,6 +248,8 @@ function render(): void
   backgroundInput.disabled = settings.transparentBackground;
   sizeBlock.hidden = settings.format === 'svg';
   updateAdvancedSummary();
+  updateSwatches();
+  designThumbnails.update(settings);
 
   const messages: string[] = [];
   if (logoError !== null)
@@ -428,6 +461,24 @@ function copyImage(): void
   copyPngBlob(rasterPng(code)).then(showCopied, showCopyFailed);
 }
 
+function onSwatchClick(swatch: ColorSwatch): void
+{
+  copyError = null;
+  foregroundInput.value = swatch.foreground.toLowerCase();
+  backgroundInput.value = SWATCH_BACKGROUND;
+  transparentInput.checked = false;
+  render();
+}
+
+function onSwapColors(): void
+{
+  copyError = null;
+  const foreground = foregroundInput.value;
+  foregroundInput.value = backgroundInput.value;
+  backgroundInput.value = foreground;
+  render();
+}
+
 function onReset(): void
 {
   copyError = null;
@@ -439,6 +490,7 @@ function onReset(): void
 }
 
 createSizeChips();
+createSwatches();
 applyBounds();
 populateControls();
 copyButton.hidden = !canCopyImage();
@@ -478,5 +530,6 @@ sizeCustomInput.addEventListener('change', onSizeCustomChange);
 copyButton.addEventListener('click', copyImage);
 downloadButton.addEventListener('click', () => void download());
 resetButton.addEventListener('click', onReset);
+swapColorsButton.addEventListener('click', onSwapColors);
 
 render();

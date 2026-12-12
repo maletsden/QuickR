@@ -24,7 +24,7 @@ function isIntegerInRange(value: unknown, min: number, max: number): value is nu
   return Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
 }
 
-function isPresetId(value: unknown): value is PresetId
+export function isPresetId(value: unknown): value is PresetId
 {
   return (PRESET_IDS as readonly unknown[]).includes(value);
 }
