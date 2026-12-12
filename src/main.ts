@@ -8,6 +8,7 @@ import { fileBaseName } from './fileName';
 import { ACCEPTED_LOGO_TYPES, loadLogo } from './logo';
 import { buildQrOptions, errorCorrectionFor, exportSizePx, minimumSizePx, tryModuleCount } from './qrOptions';
 import { loadSettings, openStorage, resetSettings, saveSettings } from './settings';
+import { isDownloadShortcut, isTextEntryTarget } from './shortcuts';
 import { previewStatus } from './status';
 import type { UrlState } from './status';
 import { COLOR_SWATCHES, SWATCH_BACKGROUND, matchingSwatch } from './swatches';
@@ -37,6 +38,8 @@ const COPY_TEXT = 'Copy';
 const COPIED_TEXT = 'Copied';
 const COPIED_FEEDBACK_MS = 1500;
 const COPY_ERROR = 'Could not copy image. Use Download instead.';
+const APPLE_PLATFORM_PATTERN = /Mac|iPhone|iPad/;
+const APPLE_SHORTCUT_HINT = '⌘S to download';
 
 interface CodeResult
 {
@@ -70,6 +73,7 @@ const sizeCustomInput = requireElement<HTMLInputElement>('size-custom');
 const resetButton = requireElement<HTMLButtonElement>('reset-settings');
 const copyButton = requireElement<HTMLButtonElement>('copy');
 const downloadButton = requireElement<HTMLButtonElement>('download');
+const shortcutHint = requireElement<HTMLParagraphElement>('shortcut-hint');
 const previewTile = requireElement<HTMLDivElement>('preview-tile');
 const previewEmpty = requireElement<HTMLParagraphElement>('preview-empty');
 const statusList = requireElement<HTMLUListElement>('status');
@@ -482,6 +486,36 @@ function onSwapColors(): void
   render();
 }
 
+function onDocumentPaste(event: ClipboardEvent): void
+{
+  // Text fields keep their normal paste.
+  if (isTextEntryTarget(document.activeElement))
+  {
+    return;
+  }
+  const text = event.clipboardData?.getData('text') ?? '';
+  if (text.trim() === '')
+  {
+    return;
+  }
+  event.preventDefault();
+  copyError = null;
+  urlInput.value = text;
+  urlInput.focus();
+  onUrlInput();
+}
+
+function onDocumentKeyDown(event: KeyboardEvent): void
+{
+  if (!isDownloadShortcut(event))
+  {
+    return;
+  }
+  // Always suppress the browser's save-page dialog; download() itself skips when there is no valid code.
+  event.preventDefault();
+  void download();
+}
+
 function onReset(): void
 {
   copyError = null;
@@ -497,6 +531,10 @@ createSwatches();
 applyBounds();
 populateControls();
 copyButton.hidden = !canCopyImage();
+if (APPLE_PLATFORM_PATTERN.test(navigator.userAgent))
+{
+  shortcutHint.textContent = APPLE_SHORTCUT_HINT;
+}
 
 urlInput.addEventListener('input', onUrlInput);
 controlsForm.addEventListener('input', (event) =>
@@ -535,5 +573,7 @@ copyButton.addEventListener('click', copyImage);
 downloadButton.addEventListener('click', () => void download());
 resetButton.addEventListener('click', onReset);
 swapColorsButton.addEventListener('click', onSwapColors);
+document.addEventListener('paste', onDocumentPaste);
+document.addEventListener('keydown', onDocumentKeyDown);
 
 render();
