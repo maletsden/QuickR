@@ -6,8 +6,8 @@ import type { ContrastWarning } from './contrast';
 import { fileBaseName } from './fileName';
 import type { DownloadExtension } from './fileName';
 import { ACCEPTED_LOGO_TYPES, loadLogo } from './logo';
-import { buildQrOptions, errorCorrectionFor, fitsInQr, minimumSizePx, moduleCount } from './qrOptions';
-import { loadSettings, saveSettings } from './settings';
+import { buildQrOptions, errorCorrectionFor, minimumSizePx, tryModuleCount } from './qrOptions';
+import { loadSettings, openStorage, saveSettings } from './settings';
 import {
   LOGO_SIZE_DEFAULT,
   LOGO_SIZE_MAX,
@@ -23,8 +23,9 @@ import type { PresetId, QrInput, QrSettings, Scheme } from './types';
 import { buildUrl, splitScheme, toQrData } from './url';
 
 const PREVIEW_DEBOUNCE_MS = 150;
-// Twice the displayed size so the canvas stays sharp on high-DPI screens; a scaled SVG shows seams between modules.
-const PREVIEW_RENDER_PX = 2 * 320;
+// At least twice the largest displayed preview width (.preview in style.css), so the canvas stays sharp on high-DPI
+// screens; a scaled SVG shows seams between modules.
+const PREVIEW_RENDER_PX = 640;
 
 const CONTRAST_MESSAGES: Record<ContrastWarning, string> = {
   'low-contrast': 'Low contrast between code and background. Some scanners may fail to read it.',
@@ -60,11 +61,17 @@ const downloadSvgButton = requireElement<HTMLButtonElement>('download-svg');
 const previewContainer = requireElement<HTMLDivElement>('preview');
 const messageList = requireElement<HTMLUListElement>('messages');
 
-let settings: QrSettings = loadSettings(localStorage);
+// Null when the browser blocks storage; settings are then not remembered.
+const storage = openStorage();
+let settings: QrSettings = loadSettings(storage);
 let logoDataUrl: string | null = null;
 let logoError: string | null = null;
+// Bumped on every logo pick and removal, so a slow load that finishes late is dropped.
+let logoLoadId = 0;
 // Valid input of the last render; null while the URL is empty, invalid or too long.
 let currentInput: QrInput | null = null;
+// Whether currentInput needs a larger PNG size than the one chosen.
+let pngTooSmall = false;
 let preview: QRCodeStyling | null = null;
 let renderTimer: number | undefined;
 
@@ -118,9 +125,7 @@ function populateControls(): void
   foregroundInput.value = settings.foreground;
   backgroundInput.value = settings.background;
   transparentInput.checked = settings.transparentBackground;
-  backgroundInput.disabled = settings.transparentBackground;
   marginInput.value = String(settings.marginModules);
-  marginValue.textContent = `${settings.marginModules} modules`;
   for (const radio of sizeRadios())
   {
     radio.checked = Number(radio.value) === settings.sizePx;
@@ -176,6 +181,7 @@ function setDownloadsEnabled(enabled: boolean): void
 function clearPreview(): void
 {
   currentInput = null;
+  pngTooSmall = false;
   previewContainer.classList.add('empty');
   setDownloadsEnabled(false);
 }
@@ -183,7 +189,7 @@ function clearPreview(): void
 function render(): void
 {
   settings = readSettingsFromControls();
-  saveSettings(localStorage, settings);
+  saveSettings(storage, settings);
   marginValue.textContent = `${settings.marginModules} modules`;
   backgroundInput.disabled = settings.transparentBackground;
 
@@ -211,14 +217,15 @@ function render(): void
   const data = toQrData(url);
   const hasLogo = logoDataUrl !== null;
   const errorCorrection = errorCorrectionFor(hasLogo);
-  if (!fitsInQr(data, errorCorrection))
+  const moduleCount = tryModuleCount(data, errorCorrection);
+  if (moduleCount === null)
   {
     clearPreview();
     showMessages([...messages, hasLogo ? 'URL too long for a QR code with a logo.' : 'URL too long for a QR code.']);
     return;
   }
 
-  currentInput = { data, settings, logoDataUrl, logoSize: Number(logoSizeInput.value) };
+  currentInput = { data, settings, logoDataUrl, logoSize: Number(logoSizeInput.value), moduleCount };
   const options = buildQrOptions(currentInput, PREVIEW_RENDER_PX, 'canvas');
   if (preview === null)
   {
@@ -230,12 +237,13 @@ function render(): void
     preview.update(options);
   }
   previewContainer.classList.remove('empty');
-  setDownloadsEnabled(true);
 
-  const minimumPngSizePx = minimumSizePx(moduleCount(data, errorCorrection), settings.marginModules);
-  if (settings.sizePx < minimumPngSizePx)
+  const minimumPngSizePx = minimumSizePx(moduleCount, settings.marginModules);
+  // SVG is vector and unaffected; only the PNG would come out blank or distorted.
+  pngTooSmall = settings.sizePx < minimumPngSizePx;
+  setDownloadsEnabled(true);
+  if (pngTooSmall)
   {
-    // SVG is vector and unaffected; only the PNG would come out blank or distorted.
     downloadPngButton.disabled = true;
     messages.push(`PNG size too small for this URL. Use at least ${minimumPngSizePx} px.`);
   }
@@ -277,7 +285,13 @@ async function onLogoChange(): Promise<void>
   {
     return;
   }
+  logoLoadId++;
+  const loadId = logoLoadId;
   const result = await loadLogo(file);
+  if (loadId !== logoLoadId)
+  {
+    return;
+  }
   if ('error' in result)
   {
     // Keep the previous logo, if any.
@@ -287,13 +301,14 @@ async function onLogoChange(): Promise<void>
   }
   logoDataUrl = result.dataUrl;
   logoError = null;
-  logoRemoveButton.disabled = logoDataUrl === null;
-  logoSizeInput.disabled = logoDataUrl === null;
+  logoRemoveButton.disabled = false;
+  logoSizeInput.disabled = false;
   render();
 }
 
 function onLogoRemove(): void
 {
+  logoLoadId++;
   logoDataUrl = null;
   logoError = null;
   logoRemoveButton.disabled = true;
@@ -333,7 +348,7 @@ async function download(extension: DownloadExtension): Promise<void>
   {
     return;
   }
-  if (extension === 'png' && downloadPngButton.disabled)
+  if (extension === 'png' && pngTooSmall)
   {
     return;
   }

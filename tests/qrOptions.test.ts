@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { PRESET_IDS, presetStyles } from '../src/presets';
-import { buildQrOptions, errorCorrectionFor, fitsInQr, marginPx, minimumSizePx, moduleCount } from '../src/qrOptions';
-import { DEFAULT_SETTINGS } from '../src/types';
+import { presetStyles } from '../src/presets';
+import { buildQrOptions, errorCorrectionFor, marginPx, minimumSizePx, tryModuleCount } from '../src/qrOptions';
+import { DEFAULT_SETTINGS, PRESET_IDS } from '../src/types';
 
 // Byte capacity of version 40 is 2331 at M and 1273 at H.
 const LONG_PATH_LENGTH = 3000;
@@ -18,25 +18,19 @@ describe('errorCorrectionFor', () => {
   });
 });
 
-describe('fitsInQr', () => {
-  it('accepts a short URL', () => {
-    expect(fitsInQr('https://example.com', 'M')).toBe(true);
-  });
-
-  it('rejects a URL longer than any QR version holds', () => {
-    expect(fitsInQr('https://example.com/' + 'a'.repeat(LONG_PATH_LENGTH), 'M')).toBe(false);
-  });
-
-  it('accepts at M but rejects at H a URL between both capacities', () => {
-    const url = 'https://e.com/' + 'a'.repeat(BETWEEN_H_AND_M_CAPACITY_LENGTH);
-    expect(fitsInQr(url, 'M')).toBe(true);
-    expect(fitsInQr(url, 'H')).toBe(false);
-  });
-});
-
-describe('moduleCount', () => {
+describe('tryModuleCount', () => {
   it('returns version 2 size for a 19-byte URL at M', () => {
-    expect(moduleCount('https://example.com', 'M')).toBe(25);
+    expect(tryModuleCount('https://example.com', 'M')).toBe(25);
+  });
+
+  it('returns null for a URL longer than any QR version holds', () => {
+    expect(tryModuleCount('https://example.com/' + 'a'.repeat(LONG_PATH_LENGTH), 'M')).toBeNull();
+  });
+
+  it('fits at M but not at H a URL between both capacities', () => {
+    const url = 'https://e.com/' + 'a'.repeat(BETWEEN_H_AND_M_CAPACITY_LENGTH);
+    expect(tryModuleCount(url, 'M')).not.toBeNull();
+    expect(tryModuleCount(url, 'H')).toBeNull();
   });
 });
 
@@ -57,6 +51,8 @@ describe('buildQrOptions', () => {
       settings: { ...DEFAULT_SETTINGS, preset: 'dots', transparentBackground: true },
       logoDataUrl: 'data:image/png;base64,AA',
       logoSize: 0.9,
+      // Not the real count of the data: shows the margin uses the count it is given.
+      moduleCount: 33,
     },
     512,
     'svg',
@@ -76,6 +72,10 @@ describe('buildQrOptions', () => {
 
   it('uses a fully transparent background when requested', () => {
     expect(options.backgroundOptions?.color).toBe('rgba(0,0,0,0)');
+  });
+
+  it('derives the margin from the given module count', () => {
+    expect(options.margin).toBe(marginPx(512, 33, DEFAULT_SETTINGS.marginModules));
   });
 
   it('passes the draw type through', () => {

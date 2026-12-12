@@ -8,7 +8,7 @@ const LEADING_SCHEME_PATTERN = /^[a-z][a-z0-9+.-]*:\/\//i;
 const AUTHORITY_PATTERN = /^[^/?#]*/;
 const WHITESPACE_PATTERN = /\s/;
 
-export interface SplitUrl
+interface SplitUrl
 {
   scheme: Scheme | null;
   rest: string;

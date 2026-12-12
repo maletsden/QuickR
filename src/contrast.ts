@@ -1,7 +1,7 @@
 export type ContrastWarning = 'low-contrast' | 'inverted';
 
 // Below this many scanners fail; stricter than WCAG large-text 3:1 because cameras add blur and glare.
-export const MIN_SCAN_CONTRAST_RATIO = 4;
+const MIN_SCAN_CONTRAST_RATIO = 4;
 
 // A transparent code is most often placed on a light page.
 const TRANSPARENT_BACKGROUND_ASSUMED = '#ffffff';

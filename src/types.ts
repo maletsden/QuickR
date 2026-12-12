@@ -1,6 +1,8 @@
-export type Scheme = 'https' | 'http';
+export const SCHEMES = ['https', 'http'] as const;
+export type Scheme = (typeof SCHEMES)[number];
 
-export type PresetId = 'classic' | 'rounded' | 'dots' | 'classy';
+export const PRESET_IDS = ['classic', 'rounded', 'dots', 'classy'] as const;
+export type PresetId = (typeof PRESET_IDS)[number];
 
 export type ErrorCorrection = 'M' | 'H';
 
@@ -22,6 +24,8 @@ export interface QrInput
   logoDataUrl: string | null;
   // Fraction of the code width (0..LOGO_SIZE_MAX); qr-code-styling's imageSize coefficient.
   logoSize: number;
+  // Modules per side for data at the error correction the logo implies; the margin is sized from it.
+  moduleCount: number;
 }
 
 export const MARGIN_MODULES_MIN = 0;

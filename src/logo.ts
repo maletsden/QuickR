@@ -1,22 +1,39 @@
-export const LOGO_MAX_BYTES = 5 * 1024 * 1024;
+const BYTES_PER_MIB = 1024 * 1024;
+const LOGO_MAX_MIB = 5;
+const LOGO_MAX_BYTES = LOGO_MAX_MIB * BYTES_PER_MIB;
 
-export const ACCEPTED_LOGO_TYPES: readonly string[] = ['image/png', 'image/jpeg', 'image/svg+xml', 'image/webp', 'image/gif'];
+// MIME type and the name shown in the error message.
+const LOGO_FORMATS: readonly { type: string; name: string }[] = [
+  { type: 'image/png', name: 'PNG' },
+  { type: 'image/jpeg', name: 'JPEG' },
+  { type: 'image/svg+xml', name: 'SVG' },
+  { type: 'image/webp', name: 'WebP' },
+  { type: 'image/gif', name: 'GIF' },
+];
+
+export const ACCEPTED_LOGO_TYPES: readonly string[] = LOGO_FORMATS.map((format) => format.type);
+
+function formatNameList(): string
+{
+  const names = LOGO_FORMATS.map((format) => format.name);
+  return `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`;
+}
 
 // Returns an error message, or null when the file is acceptable.
 export function validateLogoFile(file: { type: string; size: number }): string | null
 {
   if (!ACCEPTED_LOGO_TYPES.includes(file.type))
   {
-    return 'Logo must be a PNG, JPEG, SVG, WebP or GIF image.';
+    return `Logo must be a ${formatNameList()} image.`;
   }
   if (file.size > LOGO_MAX_BYTES)
   {
-    return 'Logo must be 5 MiB or smaller.';
+    return `Logo must be ${LOGO_MAX_MIB} MiB or smaller.`;
   }
   return null;
 }
 
-export type LogoResult = { dataUrl: string } | { error: string };
+type LogoResult = { dataUrl: string } | { error: string };
 
 const UNREADABLE_LOGO_ERROR = 'Logo could not be read as an image.';
 
@@ -45,7 +62,7 @@ export async function loadLogo(
   }
 }
 
-export async function decodeImage(dataUrl: string): Promise<void>
+async function decodeImage(dataUrl: string): Promise<void>
 {
   const image = new Image();
   image.src = dataUrl;
@@ -57,7 +74,7 @@ export async function decodeImage(dataUrl: string): Promise<void>
   }
 }
 
-export function readLogo(file: File): Promise<string>
+function readLogo(file: File): Promise<string>
 {
   return new Promise((resolve, reject) =>
   {

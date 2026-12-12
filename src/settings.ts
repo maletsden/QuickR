@@ -1,8 +1,9 @@
-import { PRESET_IDS } from './presets';
 import {
   DEFAULT_SETTINGS,
   MARGIN_MODULES_MAX,
   MARGIN_MODULES_MIN,
+  PRESET_IDS,
+  SCHEMES,
   SIZE_PX_MAX,
   SIZE_PX_MIN,
 } from './types';
@@ -11,7 +12,6 @@ import type { PresetId, QrSettings, Scheme } from './types';
 export const SETTINGS_STORAGE_KEY = 'qr-generator.settings';
 
 const HEX_COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
-const SCHEMES: readonly Scheme[] = ['https', 'http'];
 
 function isColor(value: unknown): value is string
 {
@@ -25,16 +25,16 @@ function isIntegerInRange(value: unknown, min: number, max: number): value is nu
 
 function isPresetId(value: unknown): value is PresetId
 {
-  return PRESET_IDS.includes(value as PresetId);
+  return (PRESET_IDS as readonly unknown[]).includes(value);
 }
 
 function isScheme(value: unknown): value is Scheme
 {
-  return SCHEMES.includes(value as Scheme);
+  return (SCHEMES as readonly unknown[]).includes(value);
 }
 
 // Each field falls back to its default on its own, so one stale field does not reset the rest.
-function validate(stored: Record<string, unknown>): QrSettings
+function sanitizeSettings(stored: Record<string, unknown>): QrSettings
 {
   return {
     preset: isPresetId(stored.preset) ? stored.preset : DEFAULT_SETTINGS.preset,
@@ -51,8 +51,26 @@ function validate(stored: Record<string, unknown>): QrSettings
   };
 }
 
-export function loadSettings(storage: Pick<Storage, 'getItem'>): QrSettings
+// Reading window.localStorage itself throws SecurityError when cookies are blocked or in a sandboxed iframe.
+export function openStorage(): Storage | null
 {
+  try
+  {
+    return globalThis.localStorage;
+  }
+  catch
+  {
+    return null;
+  }
+}
+
+// Without storage the page still works; settings just are not remembered.
+export function loadSettings(storage: Pick<Storage, 'getItem'> | null): QrSettings
+{
+  if (storage === null)
+  {
+    return { ...DEFAULT_SETTINGS };
+  }
   let parsed: unknown;
   try
   {
@@ -72,11 +90,15 @@ export function loadSettings(storage: Pick<Storage, 'getItem'>): QrSettings
   {
     return { ...DEFAULT_SETTINGS };
   }
-  return validate(parsed as Record<string, unknown>);
+  return sanitizeSettings(parsed as Record<string, unknown>);
 }
 
-export function saveSettings(storage: Pick<Storage, 'setItem'>, settings: QrSettings): void
+export function saveSettings(storage: Pick<Storage, 'setItem'> | null, settings: QrSettings): void
 {
+  if (storage === null)
+  {
+    return;
+  }
   try
   {
     storage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));

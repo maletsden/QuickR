@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
-import { SETTINGS_STORAGE_KEY, loadSettings, saveSettings } from '../src/settings';
+import { SETTINGS_STORAGE_KEY, loadSettings, openStorage, saveSettings } from '../src/settings';
 import { DEFAULT_SETTINGS } from '../src/types';
 import type { QrSettings } from '../src/types';
 
@@ -36,6 +36,10 @@ describe('loadSettings', () => {
     expect(loadSettings(fakeStorage({ [SETTINGS_STORAGE_KEY]: 'null' }))).toEqual(DEFAULT_SETTINGS);
   });
 
+  it('returns defaults without storage', () => {
+    expect(loadSettings(null)).toEqual(DEFAULT_SETTINGS);
+  });
+
   it('does not throw when storage access fails', () => {
     expect(() => loadSettings({ getItem: () => { throw new Error('denied'); } })).not.toThrow();
   });
@@ -49,7 +53,39 @@ describe('saveSettings', () => {
     expect(loadSettings(storage)).toEqual(settings);
   });
 
+  it('does nothing without storage', () => {
+    expect(() => saveSettings(null, DEFAULT_SETTINGS)).not.toThrow();
+  });
+
   it('does not throw when storage is full', () => {
     expect(() => saveSettings({ setItem: () => { throw new Error('quota'); } }, DEFAULT_SETTINGS)).not.toThrow();
+  });
+});
+
+describe('openStorage', () => {
+  const originalDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+
+  afterEach(() => {
+    if (originalDescriptor === undefined) {
+      delete (globalThis as { localStorage?: Storage }).localStorage;
+      return;
+    }
+    Object.defineProperty(globalThis, 'localStorage', originalDescriptor);
+  });
+
+  function stubLocalStorage(get: () => Storage): void {
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, get });
+  }
+
+  it('returns localStorage when it is available', () => {
+    const storage = fakeStorage({}) as Storage;
+    stubLocalStorage(() => storage);
+    expect(openStorage()).toBe(storage);
+  });
+
+  it('returns null when reading localStorage throws', () => {
+    // Chromium with cookies blocked and sandboxed iframes throw SecurityError on the property access itself.
+    stubLocalStorage(() => { throw new DOMException('denied', 'SecurityError'); });
+    expect(openStorage()).toBeNull();
   });
 });

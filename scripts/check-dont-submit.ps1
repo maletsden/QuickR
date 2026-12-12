@@ -1,5 +1,5 @@
 #!/usr/bin/env pwsh
-# Fails when a tracked file still contains the temporary-debug marker (see the Zibra code guidelines §2.8).
+# Fails when a tracked or new (untracked, not ignored) file still contains the temporary-debug marker (see the Zibra code guidelines §2.8).
 # docs/ is skipped: the design and plan documents describe the marker itself.
 $ErrorActionPreference = "Stop"
 
@@ -7,7 +7,7 @@ $Marker = "DONT SUBMIT"
 
 Push-Location "$PSScriptRoot/.."
 try {
-    $Arguments = @("grep", "-n", "--column", "-I", "-F", $Marker, "--", ".", ":!scripts/check-dont-submit.ps1", ":!docs/")
+    $Arguments = @("grep", "--untracked", "-n", "--column", "-I", "-F", $Marker, "--", ".", ":!scripts/check-dont-submit.ps1", ":!docs/")
     $Hits = @(git @Arguments)
     # git grep exits 1 when nothing matches and above 1 on failure.
     if ($LASTEXITCODE -gt 1) {

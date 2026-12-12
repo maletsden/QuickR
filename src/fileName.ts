@@ -23,8 +23,3 @@ export function fileBaseName(url: string): string
   }
   return `${FILE_NAME_PREFIX}-${safeHost}`;
 }
-
-export function fileName(url: string, extension: DownloadExtension): string
-{
-  return `${fileBaseName(url)}.${extension}`;
-}

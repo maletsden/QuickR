@@ -2,7 +2,7 @@ import type { CornerDotType, CornerSquareType, DotType } from 'qr-code-styling';
 
 import type { PresetId } from './types';
 
-export interface PresetStyles
+interface PresetStyles
 {
   dotsType: DotType;
   cornersSquareType: CornerSquareType;
@@ -15,8 +15,6 @@ const PRESETS: Record<PresetId, PresetStyles> = {
   dots: { dotsType: 'dots', cornersSquareType: 'dot', cornersDotType: 'dot' },
   classy: { dotsType: 'classy-rounded', cornersSquareType: 'extra-rounded', cornersDotType: 'square' },
 };
-
-export const PRESET_IDS: readonly PresetId[] = ['classic', 'rounded', 'dots', 'classy'];
 
 export function presetStyles(id: PresetId): PresetStyles
 {

@@ -6,7 +6,7 @@ no network calls after it loads.
 
 ## Development
 
-Requires Node 24.
+Requires the Node version in `package.json` `engines`.
 
 ```sh
 npm ci          # install dependencies
@@ -17,5 +17,5 @@ npm run build   # type-check and build into dist/
 
 ## Deployment
 
-`.github/workflows/deploy.yml` tests and builds every push and pull request, and publishes `main` to GitHub Pages.
+`.github/workflows/deploy.yml` tests and builds pushes to `main` and pull requests, and publishes `main` to GitHub Pages.
 Enable it once in the repository: **Settings → Pages → Source: GitHub Actions**.

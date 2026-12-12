@@ -48,7 +48,7 @@
         <fieldset class="field">
           <legend class="label">Logo</legend>
           <div class="inline">
-            <input id="logo" class="file" type="file" />
+            <input id="logo" class="file" type="file" aria-label="Logo image" />
             <button id="logo-remove" class="raised small" type="button" disabled>Remove</button>
           </div>
           <label class="range">Size <input id="logo-size" type="range" disabled /></label>
@@ -78,7 +78,9 @@
 
       <section class="preview-column" aria-label="Preview">
         <div class="preview" id="preview"></div>
-        <ul class="messages" id="messages" role="status" aria-live="polite"></ul>
+        <div role="status">
+          <ul class="messages" id="messages"></ul>
+        </div>
       </section>
     </main>
 

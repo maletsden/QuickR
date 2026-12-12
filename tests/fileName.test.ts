@@ -1,29 +1,29 @@
 import { describe, expect, it } from 'vitest';
 
-import { fileName } from '../src/fileName';
+import { fileBaseName } from '../src/fileName';
 
-describe('fileName', () => {
+describe('fileBaseName', () => {
   it('uses the hostname', () => {
-    expect(fileName('https://example.com/a?b', 'png')).toBe('qr-example.com.png');
+    expect(fileBaseName('https://example.com/a?b')).toBe('qr-example.com');
   });
 
   it('drops the port of an IP host', () => {
-    expect(fileName('http://192.168.1.1:8080/x', 'svg')).toBe('qr-192.168.1.1.svg');
+    expect(fileBaseName('http://192.168.1.1:8080/x')).toBe('qr-192.168.1.1');
   });
 
   it('uses punycode for IDN hosts', () => {
-    expect(fileName('https://münchen.de', 'png')).toBe('qr-xn--mnchen-3ya.de.png');
+    expect(fileBaseName('https://münchen.de')).toBe('qr-xn--mnchen-3ya.de');
   });
 
   it('accepts localhost', () => {
-    expect(fileName('http://localhost', 'png')).toBe('qr-localhost.png');
+    expect(fileBaseName('http://localhost')).toBe('qr-localhost');
   });
 
   it('falls back when the URL does not parse', () => {
-    expect(fileName('not a url', 'png')).toBe('qr.png');
+    expect(fileBaseName('not a url')).toBe('qr');
   });
 
   it('replaces characters outside the safe set', () => {
-    expect(fileName('http://[::1]/', 'png')).toBe('qr----1-.png');
+    expect(fileBaseName('http://[::1]/')).toBe('qr----1-');
   });
 });

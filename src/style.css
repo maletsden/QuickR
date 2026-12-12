@@ -1,10 +1,10 @@
 :root {
   --surface: #eceff3;
   --text: #1f2933;
-  --muted: #7b8794;
-  /* Text-bearing accent: passes WCAG AA 4.5:1 with white. */
-  --accent-text: #0a7f74;
-  /* Non-text accent only (focus ring, slider fill); too light for text. */
+  --muted: #5f6b78;
+  /* Text-bearing accent and focus ring: passes WCAG AA 4.5:1 with white and on the surface. */
+  --accent-text: #08736a;
+  /* Slider fill only; too light for text or the focus ring. */
   --accent: #0fb5a6;
   --shadow-dark: #cfd4da;
   --shadow-light: #ffffff;
@@ -13,6 +13,10 @@
   --raised-large: 8px 8px 18px var(--shadow-dark), -8px -8px 18px var(--shadow-light);
   --pressed: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light);
   --pressed-small: inset 2px 2px 5px var(--shadow-dark), inset -2px -2px 5px var(--shadow-light);
+
+  --page-padding: 24px;
+  --content-width: 960px;
+  --preview-width: 320px;
 
   --radius: 10px;
   --radius-pill: 999px;
@@ -34,17 +38,17 @@
 body {
   margin: 0;
   min-height: 100vh;
-  padding: 24px;
+  padding: var(--page-padding);
 }
 
 /* Neumorphic shadows hide the default outline, so every control gets an explicit ring. */
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--accent-text);
   outline-offset: 2px;
 }
 
 .chip:has(input:focus-visible) {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--accent-text);
   outline-offset: 2px;
 }
 
@@ -52,8 +56,8 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
-  max-width: 960px;
-  margin: 0 auto 24px;
+  max-width: var(--content-width);
+  margin: 0 auto var(--page-padding);
 }
 
 .logo {
@@ -77,9 +81,9 @@ body {
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-columns: minmax(0, 1fr) var(--preview-width);
   gap: 32px;
-  max-width: 960px;
+  max-width: var(--content-width);
   margin: 0 auto;
   align-items: start;
 }
@@ -264,7 +268,7 @@ button:disabled {
   flex-direction: column;
   gap: var(--gap);
   position: sticky;
-  top: 24px;
+  top: var(--page-padding);
 }
 
 .preview {
@@ -272,7 +276,7 @@ button:disabled {
   align-items: center;
   justify-content: center;
   width: 100%;
-  max-width: 320px;
+  max-width: var(--preview-width);
   aspect-ratio: 1;
   padding: 20px;
   border-radius: 16px;
@@ -307,8 +311,8 @@ button:disabled {
 }
 
 @media (max-width: 720px) {
-  body {
-    padding: 16px;
+  :root {
+    --page-padding: 16px;
   }
 
   .layout {
