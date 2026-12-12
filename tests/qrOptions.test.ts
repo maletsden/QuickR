@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { presetStyles } from '../src/presets';
-import { buildQrOptions, errorCorrectionFor, marginPx, minimumSizePx, tryModuleCount } from '../src/qrOptions';
+import { buildQrOptions, errorCorrectionFor, exportSizePx, marginPx, minimumSizePx, tryModuleCount } from '../src/qrOptions';
 import { DEFAULT_SETTINGS, PRESET_IDS } from '../src/types';
 
 // Byte capacity of version 40 is 2331 at M and 1273 at H.
@@ -96,5 +96,23 @@ describe('minimumSizePx', () => {
 
   it('needs no margin pixels for zero margin', () => {
     expect(minimumSizePx(25, 0)).toBe(50);
+  });
+});
+
+describe('exportSizePx', () => {
+  it('uses the chosen PNG size when large enough', () => {
+    expect(exportSizePx('png', 1024, 200)).toBe(1024);
+  });
+
+  it('refuses a PNG size below the minimum', () => {
+    expect(exportSizePx('png', 64, 200)).toBeNull();
+  });
+
+  it('raises the size to the minimum in SVG mode', () => {
+    expect(exportSizePx('svg', 64, 200)).toBe(200);
+  });
+
+  it('keeps a larger size in SVG mode', () => {
+    expect(exportSizePx('svg', 2048, 200)).toBe(2048);
   });
 });

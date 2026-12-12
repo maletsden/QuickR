@@ -3,7 +3,7 @@ import type { DrawType, Options } from 'qr-code-styling';
 
 import { presetStyles } from './presets';
 import { LOGO_SIZE_MAX } from './types';
-import type { ErrorCorrection, QrInput } from './types';
+import type { DownloadExtension, ErrorCorrection, QrInput } from './types';
 
 // Type number 0 lets the encoder pick the smallest version that fits.
 const AUTO_TYPE_NUMBER = 0;
@@ -44,6 +44,21 @@ export function marginPx(widthPx: number, modules: number, marginModules: number
 export function minimumSizePx(modules: number, marginModules: number): number
 {
   return MIN_PX_PER_MODULE * (modules + (2 * marginModules));
+}
+
+// Pixel width of an exported PNG, or null when the chosen PNG size is too small. In SVG mode the size control is
+// hidden, so the PNG (used for Copy) is raised to the minimum instead of refused for a reason the user cannot see.
+export function exportSizePx(format: DownloadExtension, sizePx: number, minimumPx: number): number | null
+{
+  if (format === 'svg')
+  {
+    return Math.max(sizePx, minimumPx);
+  }
+  if (sizePx < minimumPx)
+  {
+    return null;
+  }
+  return sizePx;
 }
 
 export function buildQrOptions(input: QrInput, widthPx: number, type: DrawType): Options
