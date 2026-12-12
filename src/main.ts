@@ -3,9 +3,10 @@ import QRCodeStyling from 'qr-code-styling';
 import './style.css';
 import { contrastWarnings } from './contrast';
 import type { ContrastWarning } from './contrast';
+import { requireElement } from './dom';
 import { fileBaseName } from './fileName';
 import { ACCEPTED_LOGO_TYPES, loadLogo } from './logo';
-import { buildQrOptions, errorCorrectionFor, minimumSizePx, tryModuleCount } from './qrOptions';
+import { buildQrOptions, errorCorrectionFor, exportSizePx, minimumSizePx, tryModuleCount } from './qrOptions';
 import { loadSettings, openStorage, saveSettings } from './settings';
 import {
   LOGO_SIZE_DEFAULT,
@@ -22,25 +23,16 @@ import type { DownloadExtension, PresetId, QrInput, QrSettings, Scheme } from '.
 import { buildUrl, splitScheme, toQrData } from './url';
 
 const PREVIEW_DEBOUNCE_MS = 150;
-// At least twice the largest displayed preview width (.preview in style.css), so the canvas stays sharp on high-DPI
-// screens; a scaled SVG shows seams between modules.
+// At least twice the largest displayed preview width (.preview-tile in style.css), so the canvas stays sharp on
+// high-DPI screens; a scaled SVG shows seams between modules.
 const PREVIEW_RENDER_PX = 640;
+const EMPTY_TEXT = 'Paste a link to start';
 
 const CONTRAST_MESSAGES: Record<ContrastWarning, string> = {
   'low-contrast': 'Low contrast between code and background. Some scanners may fail to read it.',
   inverted: 'Light code on a dark background. Some scanners cannot read inverted codes.',
 };
 const HTTP_NOTE = 'Some phones warn before opening http:// links.';
-
-function requireElement<T extends HTMLElement>(id: string): T
-{
-  const element = document.getElementById(id);
-  if (element === null)
-  {
-    throw new Error(`QuickR: element #${id} is missing from index.html.`);
-  }
-  return element as T;
-}
 
 const schemeSelect = requireElement<HTMLSelectElement>('scheme');
 const urlInput = requireElement<HTMLInputElement>('url');
@@ -51,14 +43,16 @@ const transparentInput = requireElement<HTMLInputElement>('transparent');
 const logoInput = requireElement<HTMLInputElement>('logo');
 const logoRemoveButton = requireElement<HTMLButtonElement>('logo-remove');
 const logoSizeInput = requireElement<HTMLInputElement>('logo-size');
+const sizeBlock = requireElement<HTMLFieldSetElement>('size-block');
+const advancedSummary = requireElement<HTMLSpanElement>('advanced-summary');
 const marginInput = requireElement<HTMLInputElement>('margin');
 const marginValue = requireElement<HTMLOutputElement>('margin-value');
 const sizeChips = requireElement<HTMLDivElement>('size-chips');
 const sizeCustomInput = requireElement<HTMLInputElement>('size-custom');
-const downloadPngButton = requireElement<HTMLButtonElement>('download-png');
-const downloadSvgButton = requireElement<HTMLButtonElement>('download-svg');
-const previewContainer = requireElement<HTMLDivElement>('preview');
-const messageList = requireElement<HTMLUListElement>('messages');
+const downloadButton = requireElement<HTMLButtonElement>('download');
+const previewTile = requireElement<HTMLDivElement>('preview-tile');
+const previewEmpty = requireElement<HTMLParagraphElement>('preview-empty');
+const statusList = requireElement<HTMLUListElement>('status');
 
 // Null when the browser blocks storage; settings are then not remembered.
 const storage = openStorage();
@@ -69,14 +63,19 @@ let logoError: string | null = null;
 let logoLoadId = 0;
 // Valid input of the last render; null while the URL is empty, invalid or too long.
 let currentInput: QrInput | null = null;
-// Whether currentInput needs a larger PNG size than the one chosen.
-let pngTooSmall = false;
+// Pixel width of the exported file for currentInput; null when the chosen PNG size is too small or there is no code.
+let currentExportPx: number | null = null;
 let preview: QRCodeStyling | null = null;
 let renderTimer: number | undefined;
 
 function presetRadios(): NodeListOf<HTMLInputElement>
 {
   return controlsForm.querySelectorAll<HTMLInputElement>('input[name="preset"]');
+}
+
+function formatRadios(): NodeListOf<HTMLInputElement>
+{
+  return controlsForm.querySelectorAll<HTMLInputElement>('input[name="format"]');
 }
 
 function sizeRadios(): NodeListOf<HTMLInputElement>
@@ -121,6 +120,10 @@ function populateControls(): void
   {
     radio.checked = radio.value === settings.preset;
   }
+  for (const radio of formatRadios())
+  {
+    radio.checked = radio.value === settings.format;
+  }
   foregroundInput.value = settings.foreground;
   backgroundInput.value = settings.background;
   transparentInput.checked = settings.transparentBackground;
@@ -150,6 +153,7 @@ function readSizeFromControls(): number
 function readSettingsFromControls(): QrSettings
 {
   const checkedPreset = controlsForm.querySelector<HTMLInputElement>('input[name="preset"]:checked');
+  const checkedFormat = controlsForm.querySelector<HTMLInputElement>('input[name="format"]:checked');
   return {
     preset: checkedPreset === null ? settings.preset : (checkedPreset.value as PresetId),
     foreground: foregroundInput.value,
@@ -158,14 +162,13 @@ function readSettingsFromControls(): QrSettings
     marginModules: Number(marginInput.value),
     sizePx: readSizeFromControls(),
     scheme: schemeSelect.value as Scheme,
-    // The PNG / SVG switch arrives with the new markup; keep the stored value until then.
-    format: settings.format,
+    format: checkedFormat === null ? settings.format : (checkedFormat.value as DownloadExtension),
   };
 }
 
 function showMessages(messages: string[]): void
 {
-  messageList.replaceChildren(...messages.map((message) =>
+  statusList.replaceChildren(...messages.map((message) =>
   {
     const item = document.createElement('li');
     item.textContent = message;
@@ -173,18 +176,21 @@ function showMessages(messages: string[]): void
   }));
 }
 
-function setDownloadsEnabled(enabled: boolean): void
+function updateAdvancedSummary(): void
 {
-  downloadPngButton.disabled = !enabled;
-  downloadSvgButton.disabled = !enabled;
+  const marginText = `margin ${settings.marginModules}`;
+  // SVG is vector, so its pixel size is not a choice the user makes.
+  advancedSummary.textContent = settings.format === 'svg' ? marginText : `${settings.sizePx} px · ${marginText}`;
 }
 
 function clearPreview(): void
 {
   currentInput = null;
-  pngTooSmall = false;
-  previewContainer.classList.add('empty');
-  setDownloadsEnabled(false);
+  currentExportPx = null;
+  previewTile.hidden = true;
+  previewEmpty.hidden = false;
+  previewEmpty.textContent = EMPTY_TEXT;
+  downloadButton.disabled = true;
 }
 
 function render(): void
@@ -193,6 +199,8 @@ function render(): void
   saveSettings(storage, settings);
   marginValue.textContent = `${settings.marginModules} modules`;
   backgroundInput.disabled = settings.transparentBackground;
+  sizeBlock.hidden = settings.format === 'svg';
+  updateAdvancedSummary();
 
   const messages: string[] = [];
   if (logoError !== null)
@@ -231,21 +239,20 @@ function render(): void
   if (preview === null)
   {
     preview = new QRCodeStyling(options);
-    preview.append(previewContainer);
+    preview.append(previewTile);
   }
   else
   {
     preview.update(options);
   }
-  previewContainer.classList.remove('empty');
+  previewTile.hidden = false;
+  previewEmpty.hidden = true;
 
   const minimumPngSizePx = minimumSizePx(moduleCount, settings.marginModules);
-  // SVG is vector and unaffected; only the PNG would come out blank or distorted.
-  pngTooSmall = settings.sizePx < minimumPngSizePx;
-  setDownloadsEnabled(true);
-  if (pngTooSmall)
+  currentExportPx = exportSizePx(settings.format, settings.sizePx, minimumPngSizePx);
+  downloadButton.disabled = currentExportPx === null;
+  if (currentExportPx === null)
   {
-    downloadPngButton.disabled = true;
     messages.push(`PNG size too small for this URL. Use at least ${minimumPngSizePx} px.`);
   }
 
@@ -340,21 +347,18 @@ function onSizeCustomChange(): void
   sizeCustomInput.value = String(readSizeFromControls());
 }
 
-async function download(extension: DownloadExtension): Promise<void>
+async function download(): Promise<void>
 {
   // Apply a change still waiting in the debounce, so the file matches the controls.
   window.clearTimeout(renderTimer);
   render();
-  if (currentInput === null)
+  if (currentInput === null || currentExportPx === null)
   {
     return;
   }
-  if (extension === 'png' && pngTooSmall)
-  {
-    return;
-  }
+  const extension = currentInput.settings.format;
   const type = extension === 'png' ? 'canvas' : 'svg';
-  const code = new QRCodeStyling(buildQrOptions(currentInput, currentInput.settings.sizePx, type));
+  const code = new QRCodeStyling(buildQrOptions(currentInput, currentExportPx, type));
   await code.download({ name: fileBaseName(currentInput.data), extension });
 }
 
@@ -375,6 +379,12 @@ controlsForm.addEventListener('input', (event) =>
   {
     return;
   }
+  // The format switch shows or hides the size block, so it renders at once instead of after the debounce.
+  if (target instanceof HTMLInputElement && target.name === 'format')
+  {
+    render();
+    return;
+  }
   scheduleRender();
 });
 controlsForm.addEventListener('submit', (event) => event.preventDefault());
@@ -386,7 +396,6 @@ for (const radio of sizeRadios())
 }
 sizeCustomInput.addEventListener('input', onSizeCustomInput);
 sizeCustomInput.addEventListener('change', onSizeCustomChange);
-downloadPngButton.addEventListener('click', () => void download('png'));
-downloadSvgButton.addEventListener('click', () => void download('svg'));
+downloadButton.addEventListener('click', () => void download());
 
 render();

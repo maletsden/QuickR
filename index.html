@@ -3,86 +3,152 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Empty inline icon: stops the browser requesting /favicon.ico (no network calls after load). -->
-    <link rel="icon" href="data:," />
+    <!-- Inline logo: no request for /favicon.ico (no network calls after load). -->
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='6' y='6' width='32' height='32' rx='9' fill='none' stroke='%23111111' stroke-width='6'/%3E%3Crect x='15' y='15' width='14' height='14' rx='4' fill='%236D4AFF'/%3E%3Cpath d='M31 31 L42 42' stroke='%23111111' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
     <title>QuickR</title>
   </head>
   <body>
     <header class="app-header">
-      <h1 class="logo">Quick<span>R</span></h1>
+      <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="6" y="6" width="32" height="32" rx="9" fill="none" stroke="currentColor" stroke-width="6" />
+        <rect x="15" y="15" width="14" height="14" rx="4" fill="#6D4AFF" />
+        <path d="M31 31 L42 42" stroke="currentColor" stroke-width="6" stroke-linecap="round" />
+      </svg>
+      <h1 class="wordmark">Quick<span>R</span></h1>
       <span class="tag">runs in your browser</span>
     </header>
 
-    <main class="layout">
-      <form class="controls" id="controls" autocomplete="off">
-        <div class="field">
-          <label class="label" for="url">URL</label>
+    <form class="layout" id="controls" autocomplete="off">
+      <div class="controls-column">
+        <h2 class="title">Make a QR code <span>Paste a link, done.</span></h2>
+
+        <section class="card card-accent">
+          <div class="card-head">
+            <span class="icon-chip" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1" /><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" /></svg>
+            </span>
+            <label class="card-label" for="url">Link</label>
+          </div>
           <div class="url-row">
-            <select id="scheme" class="pressed" aria-label="Scheme">
+            <select id="scheme" aria-label="Scheme">
               <option value="https">https://</option>
               <option value="http">http://</option>
             </select>
-            <input id="url" class="pressed" type="text" inputmode="url" spellcheck="false" placeholder="example.com/page" />
+            <input id="url" type="text" inputmode="url" spellcheck="false" placeholder="example.com/page" />
           </div>
-        </div>
+        </section>
 
-        <fieldset class="field">
-          <legend class="label">Design</legend>
-          <div class="chips">
-            <label class="chip"><input type="radio" name="preset" value="classic" /><span>Classic</span></label>
-            <label class="chip"><input type="radio" name="preset" value="rounded" /><span>Rounded</span></label>
-            <label class="chip"><input type="radio" name="preset" value="dots" /><span>Dots</span></label>
-            <label class="chip"><input type="radio" name="preset" value="classy" /><span>Classy</span></label>
+        <fieldset class="card" id="design-options">
+          <legend class="card-head">
+            <span class="icon-chip" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2" /><rect x="14" y="3" width="7" height="7" rx="2" /><rect x="3" y="14" width="7" height="7" rx="2" /><path d="M14 14h3v3h-3zM18 18h3v3h-3z" /></svg>
+            </span>
+            <span class="card-label">Design</span>
+          </legend>
+          <div class="presets">
+            <label class="preset"><input class="visually-hidden" type="radio" name="preset" value="classic" /><span class="thumb" data-preset="classic"></span><span>Classic</span></label>
+            <label class="preset"><input class="visually-hidden" type="radio" name="preset" value="rounded" /><span class="thumb" data-preset="rounded"></span><span>Rounded</span></label>
+            <label class="preset"><input class="visually-hidden" type="radio" name="preset" value="dots" /><span class="thumb" data-preset="dots"></span><span>Dots</span></label>
+            <label class="preset"><input class="visually-hidden" type="radio" name="preset" value="classy" /><span class="thumb" data-preset="classy"></span><span>Classy</span></label>
           </div>
         </fieldset>
 
-        <fieldset class="field">
-          <legend class="label">Colors</legend>
-          <div class="inline">
-            <label class="color">Code <input id="foreground" type="color" /></label>
-            <label class="color">Background <input id="background" type="color" /></label>
+        <div class="card-pair">
+          <fieldset class="card">
+            <legend class="card-head">
+              <span class="icon-chip" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.9-.7-1.3-.7-2.2 0-.8.7-1.4 1.5-1.4H17a4 4 0 0 0 4-4C21 6.7 17 3 12 3z" /><circle cx="7.5" cy="11" r="1" /><circle cx="10.5" cy="7" r="1" /><circle cx="15" cy="7.5" r="1" /></svg>
+              </span>
+              <span class="card-label">Colors</span>
+            </legend>
+            <div class="swatches" id="swatches" role="group" aria-label="Color presets"></div>
+            <div class="color-row">
+              <label class="color-field"><input id="foreground" type="color" /> Code</label>
+              <button id="swap-colors" class="icon-button" type="button" aria-label="Swap code and background colors">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7" /></svg>
+              </button>
+              <label class="color-field"><input id="background" type="color" /> Background</label>
+            </div>
             <label class="check"><input id="transparent" type="checkbox" /> Transparent background</label>
-          </div>
-        </fieldset>
+          </fieldset>
 
-        <fieldset class="field">
-          <legend class="label">Logo</legend>
-          <div class="inline">
-            <input id="logo" class="file" type="file" aria-label="Logo image" />
-            <button id="logo-remove" class="raised small" type="button" disabled>Remove</button>
-          </div>
-          <label class="range">Size <input id="logo-size" type="range" disabled /></label>
-        </fieldset>
-
-        <div class="field">
-          <label class="label" for="margin">Margin</label>
-          <div class="range">
-            <input id="margin" type="range" step="1" />
-            <output id="margin-value" for="margin"></output>
-          </div>
+          <fieldset class="card">
+            <legend class="card-head">
+              <span class="icon-chip" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="9" cy="10" r="2" /><path d="m21 16-5-5-9 9" /></svg>
+              </span>
+              <span class="card-label">Logo</span>
+            </legend>
+            <label class="drop-zone" id="logo-drop">
+              <input id="logo" class="visually-hidden" type="file" />
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" /></svg>
+              <span>Drop an image or click to choose</span>
+            </label>
+            <div class="logo-loaded" id="logo-loaded" hidden>
+              <div class="logo-file">
+                <img id="logo-thumb" class="logo-thumb" alt="" />
+                <span id="logo-name" class="logo-name"></span>
+                <button id="logo-remove" class="text-button" type="button">Remove</button>
+              </div>
+              <label class="range-field">Size <input id="logo-size" type="range" /></label>
+            </div>
+          </fieldset>
         </div>
 
-        <fieldset class="field">
-          <legend class="label">Size (PNG)</legend>
-          <div class="chips" id="size-chips"></div>
-          <label class="inline custom-size">Custom
-            <input id="size-custom" class="pressed" type="number" step="1" /> px
-          </label>
-        </fieldset>
+        <details class="card card-pale" id="advanced">
+          <summary class="card-head">
+            <span class="icon-chip" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" /></svg>
+            </span>
+            <span class="card-label">Advanced</span>
+            <span class="summary-values" id="advanced-summary"></span>
+          </summary>
+          <div class="advanced-body">
+            <fieldset class="field" id="size-block">
+              <legend class="field-label">Size (PNG)</legend>
+              <div class="chips" id="size-chips"></div>
+              <label class="custom-size">Custom <input id="size-custom" type="number" step="1" /> px</label>
+            </fieldset>
+            <div class="field">
+              <label class="field-label" for="margin">Margin</label>
+              <div class="range-row">
+                <input id="margin" type="range" step="1" />
+                <output id="margin-value" for="margin"></output>
+              </div>
+            </div>
+            <button id="reset-settings" class="text-button" type="button">Reset to defaults</button>
+          </div>
+        </details>
+      </div>
 
-        <div class="downloads">
-          <button id="download-png" class="primary" type="button" disabled>Download PNG</button>
-          <button id="download-svg" class="raised" type="button" disabled>Download SVG</button>
+      <aside class="preview-column" aria-label="Preview and download">
+        <div class="preview-card">
+          <div class="preview-tile" id="preview-tile"></div>
+          <p class="preview-empty" id="preview-empty"></p>
+          <ul class="status" id="status" role="status"></ul>
         </div>
-      </form>
-
-      <section class="preview-column" aria-label="Preview">
-        <div class="preview" id="preview"></div>
-        <div role="status">
-          <ul class="messages" id="messages"></ul>
+        <div class="export-bar">
+          <fieldset class="format-switch">
+            <legend class="visually-hidden">File format</legend>
+            <label><input class="visually-hidden" type="radio" name="format" value="png" /><span>PNG</span></label>
+            <label><input class="visually-hidden" type="radio" name="format" value="svg" /><span>SVG</span></label>
+          </fieldset>
+          <div class="export-buttons">
+            <button id="copy" class="pill pill-light" type="button">Copy</button>
+            <button id="download" class="pill pill-dark" type="button">
+              <span>Download</span>
+              <span class="pill-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+              </span>
+            </button>
+          </div>
+          <p class="shortcut-hint" id="shortcut-hint">Ctrl+S to download</p>
         </div>
-      </section>
-    </main>
+      </aside>
+    </form>
 
     <script type="module" src="/src/main.ts"></script>
   </body>
