@@ -4,7 +4,6 @@ import './style.css';
 import { contrastWarnings } from './contrast';
 import type { ContrastWarning } from './contrast';
 import { fileBaseName } from './fileName';
-import type { DownloadExtension } from './fileName';
 import { ACCEPTED_LOGO_TYPES, loadLogo } from './logo';
 import { buildQrOptions, errorCorrectionFor, minimumSizePx, tryModuleCount } from './qrOptions';
 import { loadSettings, openStorage, saveSettings } from './settings';
@@ -19,7 +18,7 @@ import {
   SIZE_PX_MAX,
   SIZE_PX_MIN,
 } from './types';
-import type { PresetId, QrInput, QrSettings, Scheme } from './types';
+import type { DownloadExtension, PresetId, QrInput, QrSettings, Scheme } from './types';
 import { buildUrl, splitScheme, toQrData } from './url';
 
 const PREVIEW_DEBOUNCE_MS = 150;
@@ -159,6 +158,8 @@ function readSettingsFromControls(): QrSettings
     marginModules: Number(marginInput.value),
     sizePx: readSizeFromControls(),
     scheme: schemeSelect.value as Scheme,
+    // The PNG / SVG switch arrives with the new markup; keep the stored value until then.
+    format: settings.format,
   };
 }
 

@@ -1,5 +1,6 @@
 import {
   DEFAULT_SETTINGS,
+  DOWNLOAD_EXTENSIONS,
   MARGIN_MODULES_MAX,
   MARGIN_MODULES_MIN,
   PRESET_IDS,
@@ -7,7 +8,7 @@ import {
   SIZE_PX_MAX,
   SIZE_PX_MIN,
 } from './types';
-import type { PresetId, QrSettings, Scheme } from './types';
+import type { DownloadExtension, PresetId, QrSettings, Scheme } from './types';
 
 export const SETTINGS_STORAGE_KEY = 'qr-generator.settings';
 
@@ -33,6 +34,11 @@ function isScheme(value: unknown): value is Scheme
   return (SCHEMES as readonly unknown[]).includes(value);
 }
 
+function isDownloadExtension(value: unknown): value is DownloadExtension
+{
+  return (DOWNLOAD_EXTENSIONS as readonly unknown[]).includes(value);
+}
+
 // Each field falls back to its default on its own, so one stale field does not reset the rest.
 function sanitizeSettings(stored: Record<string, unknown>): QrSettings
 {
@@ -48,7 +54,14 @@ function sanitizeSettings(stored: Record<string, unknown>): QrSettings
       : DEFAULT_SETTINGS.marginModules,
     sizePx: isIntegerInRange(stored.sizePx, SIZE_PX_MIN, SIZE_PX_MAX) ? stored.sizePx : DEFAULT_SETTINGS.sizePx,
     scheme: isScheme(stored.scheme) ? stored.scheme : DEFAULT_SETTINGS.scheme,
+    format: isDownloadExtension(stored.format) ? stored.format : DEFAULT_SETTINGS.format,
   };
+}
+
+// The scheme is part of the encoded link, so a reset must not silently turn http:// into https://.
+export function resetSettings(current: QrSettings): QrSettings
+{
+  return { ...DEFAULT_SETTINGS, scheme: current.scheme };
 }
 
 // Reading window.localStorage itself throws SecurityError when cookies are blocked or in a sandboxed iframe.

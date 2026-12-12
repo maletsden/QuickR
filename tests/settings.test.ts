@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { SETTINGS_STORAGE_KEY, loadSettings, openStorage, saveSettings } from '../src/settings';
+import { SETTINGS_STORAGE_KEY, loadSettings, openStorage, resetSettings, saveSettings } from '../src/settings';
 import { DEFAULT_SETTINGS } from '../src/types';
 import type { QrSettings } from '../src/types';
 
@@ -42,6 +42,30 @@ describe('loadSettings', () => {
 
   it('does not throw when storage access fails', () => {
     expect(() => loadSettings({ getItem: () => { throw new Error('denied'); } })).not.toThrow();
+  });
+
+  it('defaults a missing format to png', () => {
+    const stored = JSON.stringify({ ...DEFAULT_SETTINGS, format: undefined, preset: 'dots' });
+    expect(loadSettings(fakeStorage({ [SETTINGS_STORAGE_KEY]: stored }))).toEqual({ ...DEFAULT_SETTINGS, preset: 'dots' });
+  });
+
+  it('rejects an unknown format', () => {
+    const stored = JSON.stringify({ format: 'gif' });
+    expect(loadSettings(fakeStorage({ [SETTINGS_STORAGE_KEY]: stored })).format).toBe('png');
+  });
+
+  it('round-trips svg format', () => {
+    const settings: QrSettings = { ...DEFAULT_SETTINGS, format: 'svg' };
+    const storage = fakeStorage({});
+    saveSettings(storage, settings);
+    expect(loadSettings(storage)).toEqual(settings);
+  });
+});
+
+describe('resetSettings', () => {
+  it('restores defaults but keeps the scheme', () => {
+    const current: QrSettings = { ...DEFAULT_SETTINGS, preset: 'classy', format: 'svg', sizePx: 256, scheme: 'http' };
+    expect(resetSettings(current)).toEqual({ ...DEFAULT_SETTINGS, scheme: 'http' });
   });
 });
 

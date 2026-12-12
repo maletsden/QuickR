@@ -4,6 +4,9 @@ export type Scheme = (typeof SCHEMES)[number];
 export const PRESET_IDS = ['classic', 'rounded', 'dots', 'classy'] as const;
 export type PresetId = (typeof PRESET_IDS)[number];
 
+export const DOWNLOAD_EXTENSIONS = ['png', 'svg'] as const;
+export type DownloadExtension = (typeof DOWNLOAD_EXTENSIONS)[number];
+
 export type ErrorCorrection = 'M' | 'H';
 
 export interface QrSettings
@@ -15,6 +18,7 @@ export interface QrSettings
   marginModules: number;
   sizePx: number;
   scheme: Scheme;
+  format: DownloadExtension;
 }
 
 export interface QrInput
@@ -48,4 +52,5 @@ export const DEFAULT_SETTINGS: QrSettings = {
   marginModules: 4,
   sizePx: 1024,
   scheme: 'https',
+  format: 'png',
 };

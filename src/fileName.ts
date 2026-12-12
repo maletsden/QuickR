@@ -1,5 +1,3 @@
-export type DownloadExtension = 'png' | 'svg';
-
 const UNSAFE_HOST_CHARACTERS = /[^a-z0-9.-]/g;
 const FILE_NAME_PREFIX = 'qr';
 
