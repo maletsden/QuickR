@@ -48,6 +48,21 @@ instead of a custom renderer over a bare encoder — avoids rebuilding a few hun
 - Static only, few design presets, multiple sizes, margin control, PNG + SVG download, colors, logo.
 - Vite + TypeScript, deployed to GitHub Pages.
 
+## Name and visual style (decided by user)
+
+- **Name: QuickR.** Page title "QuickR", logo text `Quick` + accent-colored `R`.
+- **Style: "Soft clay"** (chosen from mockups: light, modern, flat — no gradients). Reference mockup:
+  `.superpowers/brainstorm/*/content/visual-style-v3.html`, option 2.
+  - Surface `#eceff3`; text `#1f2933`; muted labels `#7b8794`.
+  - Controls look raised (outer shadows `#cfd4da` bottom-right, `#ffffff` top-left) or pressed in (same, inset).
+    Inputs and active chips are pressed in; idle chips, buttons and preview card are raised.
+  - One teal accent. Claude's call: `#0a7f74` for anything carrying text (primary button bg with white text,
+    active chip text, logo `R`) — passes WCAG AA 4.5:1 with white; brighter `#0fb5a6` only for non-text accents
+    (focus ring, slider fill). Mockup's `#0fb5a6` fails contrast for text.
+  - Visible focus ring on every control (neumorphic styles hide focus otherwise).
+  - Small pill tag next to logo: "runs in your browser" (mockup's "offline-ready" dropped — no offline support).
+  - Light theme only (no dark mode).
+
 ## Claude's calls (correct if wrong)
 
 - **Layout:** single page, controls left, live preview right; stacks on mobile.

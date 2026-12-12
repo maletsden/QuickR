@@ -1,4 +1,4 @@
-# QR Generator Implementation Plan
+# QuickR (QR Generator) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -69,7 +69,7 @@
   - `splitScheme(input: string): { scheme: Scheme | null; rest: string }` — trims; matches `^(https?)://` case-insensitively; `scheme` null when absent.
   - `buildUrl(scheme: Scheme, rest: string): string | null` — trims `rest`; returns `${scheme}://${rest}` if `new URL()` parses it and hostname is non-empty and contains no spaces; else `null`.
 
-- [ ] **Step 1: Repo + scaffold.** `git init -b main`; commit existing `docs/` as "docs: add QR generator design and plan"; `git switch -c feature/qr-generator`. Run `npm create vite@latest . -- --template vanilla-ts`, delete template demo files (`counter.ts`, `typescript.svg`, demo CSS/markup), `npm i qr-code-styling qrcode-generator`, `npm i -D vitest`. Set `base: './'` and Vitest `environment: 'node'` in `vite.config.ts`. `.gitignore`: `node_modules/`, `dist/`.
+- [ ] **Step 1: Repo + scaffold.** `git init -b main`; commit existing `docs/` as "docs: add QR generator design and plan"; `git switch -c feature/qr-generator`. Run `npm create vite@latest . -- --template vanilla-ts`, delete template demo files (`counter.ts`, `typescript.svg`, demo CSS/markup), `npm i qr-code-styling qrcode-generator`, `npm i -D vitest`. Set `base: './'` and Vitest `environment: 'node'` in `vite.config.ts`. `.gitignore`: `node_modules/`, `dist/`, `.superpowers/` (local mockup server files).
 - [ ] **Step 2: Write failing tests** in `tests/url.test.ts`:
 
 ```ts
@@ -220,14 +220,14 @@ expect(() => loadSettings({ getItem: () => { throw new Error('denied'); } })).no
 **Interfaces:**
 - Consumes: everything from Tasks 1–4.
 
-- [ ] **Step 1: Markup** in `index.html` matching the spec sketch: scheme `<select>` + URL `<input>`; preset radio group (4); fg/bg `<input type="color">`, transparent checkbox; logo file input + remove button + size range (0.1–0.5, step 0.05, default `LOGO_SIZE_DEFAULT`); margin range 0–8 with value label; size radios for `SIZE_PRESETS_PX` + custom number input (64–4096); Download PNG / Download SVG buttons; preview container; message area (`role="status"`) for URL/length/contrast/logo/http notes. Title "QR Generator".
+- [ ] **Step 1: Markup** in `index.html` matching the spec sketch: scheme `<select>` + URL `<input>`; preset radio group (4); fg/bg `<input type="color">`, transparent checkbox; logo file input + remove button + size range (0.1–0.5, step 0.05, default `LOGO_SIZE_DEFAULT`); margin range 0–8 with value label; size radios for `SIZE_PRESETS_PX` + custom number input (64–4096); Download PNG / Download SVG buttons; preview container; message area (`role="status"`) for URL/length/contrast/logo/http notes. `<title>QuickR</title>`; `<h1>` logo `Quick<span>R</span>`.
 - [ ] **Step 2: Wiring** in `src/main.ts`:
   - On load: `loadSettings(localStorage)` → populate controls.
   - URL `input` event: run `splitScheme`; if scheme found, set selector and replace field value with `rest`.
   - Any change → debounce `PREVIEW_DEBOUNCE_MS = 150` → `render()`: `buildUrl`; null → clear preview, disable downloads, show "Enter a valid URL" (none if field empty); `!fitsInQr` → clear, disable, show "URL too long for a QR code" (+ " with a logo" when logo set); else render one `QRCodeStyling` instance with `buildQrOptions(input, PREVIEW_SIZE_PX = 320, 'svg')` via `update()`; show contrast warnings and http note; `saveSettings`.
   - Logo: `validateLogoFile` → message on error, keep previous state; else `readLogo` → re-render. Remove clears it.
   - Download: new `QRCodeStyling(buildQrOptions(input, settings.sizePx, ext === 'png' ? 'canvas' : 'svg'))`, `download({ name, extension })` with name from `fileName` without extension.
-- [ ] **Step 3: Style** `src/style.css`: two-column grid, preview `max-width: 320px` square, stack below 720 px; respect `prefers-color-scheme` for page chrome only (QR colors stay user-controlled).
+- [ ] **Step 3: Style** `src/style.css` per spec "Name and visual style" (Soft clay): colors as CSS custom properties (`--surface: #eceff3`, `--text: #1f2933`, `--muted: #7b8794`, `--accent-text: #0a7f74`, `--accent: #0fb5a6`, `--shadow-dark: #cfd4da`, `--shadow-light: #ffffff`); raised vs pressed-in shadows as spec lists; `:focus-visible` ring in `--accent` on every control; header logo `Quick<span>R</span>` + pill "runs in your browser". Layout: two-column grid, preview `max-width: 320px` square, stack below 720 px. Light theme only.
 - [ ] **Step 4: Verify.** `npm run build` → succeeds, no TS errors. `npm run dev`, manually check in browser:
   - Typing `example.com` updates preview within ~150 ms; pasting `http://x.com` flips selector to http and shows the http note.
   - Each preset visibly differs; colors apply; transparent PNG has alpha (open in image viewer).
@@ -252,7 +252,7 @@ expect(() => loadSettings({ getItem: () => { throw new Error('denied'); } })).no
   - Job `checks` (`ubuntu-24.04`, `timeout-minutes: 10`, `permissions: contents: read`): checkout, `actions/setup-node` (node 24, npm cache), steps each `shell: pwsh`: Check DONT SUBMIT (`./scripts/check-dont-submit.ps1`), Install (`npm ci`), Test (`npm test`), Build (`npm run build`), `actions/upload-pages-artifact` with `path: dist` (only on `main`).
   - Job `deploy` (`needs: checks`, `if: github.ref == 'refs/heads/main'`, `timeout-minutes: 10`, `permissions: { pages: write, id-token: write }`, `environment: github-pages`): `actions/deploy-pages`.
   - Current major versions of all `actions/*`; timeout comment states sizing rationale.
-- [ ] **Step 3: README**: one-paragraph purpose, `npm ci` / `npm run dev` / `npm test` / `npm run build`, and "Settings → Pages → Source: GitHub Actions".
+- [ ] **Step 3: README** titled "QuickR": one-paragraph purpose, `npm ci` / `npm run dev` / `npm test` / `npm run build`, and "Settings → Pages → Source: GitHub Actions".
 - [ ] **Step 4: Verify.** `pwsh ./scripts/check-dont-submit.ps1` → exit 0. `npm ci && npm test && npm run build` clean. `npm run preview` serves `dist/` with working page (relative asset paths). Workflow YAML validated by pushing to GitHub (user creates remote; no push without user OK).
 - [ ] **Step 5:** Commit "ci: build and deploy to GitHub Pages".
 
