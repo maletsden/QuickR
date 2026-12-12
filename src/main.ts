@@ -5,8 +5,8 @@ import { contrastWarnings } from './contrast';
 import type { ContrastWarning } from './contrast';
 import { fileBaseName } from './fileName';
 import type { DownloadExtension } from './fileName';
-import { ACCEPTED_LOGO_TYPES, readLogo, validateLogoFile } from './logo';
-import { buildQrOptions, errorCorrectionFor, fitsInQr } from './qrOptions';
+import { ACCEPTED_LOGO_TYPES, loadLogo } from './logo';
+import { buildQrOptions, errorCorrectionFor, fitsInQr, minimumSizePx, moduleCount } from './qrOptions';
 import { loadSettings, saveSettings } from './settings';
 import {
   LOGO_SIZE_DEFAULT,
@@ -210,7 +210,8 @@ function render(): void
 
   const data = toQrData(url);
   const hasLogo = logoDataUrl !== null;
-  if (!fitsInQr(data, errorCorrectionFor(hasLogo)))
+  const errorCorrection = errorCorrectionFor(hasLogo);
+  if (!fitsInQr(data, errorCorrection))
   {
     clearPreview();
     showMessages([...messages, hasLogo ? 'URL too long for a QR code with a logo.' : 'URL too long for a QR code.']);
@@ -230,6 +231,14 @@ function render(): void
   }
   previewContainer.classList.remove('empty');
   setDownloadsEnabled(true);
+
+  const minimumPngSizePx = minimumSizePx(moduleCount(data, errorCorrection), settings.marginModules);
+  if (settings.sizePx < minimumPngSizePx)
+  {
+    // SVG is vector and unaffected; only the PNG would come out blank or distorted.
+    downloadPngButton.disabled = true;
+    messages.push(`PNG size too small for this URL. Use at least ${minimumPngSizePx} px.`);
+  }
 
   for (const warning of contrastWarnings(settings.foreground, settings.background, settings.transparentBackground))
   {
@@ -268,22 +277,16 @@ async function onLogoChange(): Promise<void>
   {
     return;
   }
-  const error = validateLogoFile(file);
-  if (error !== null)
+  const result = await loadLogo(file);
+  if ('error' in result)
   {
-    logoError = error;
+    // Keep the previous logo, if any.
+    logoError = result.error;
     render();
     return;
   }
-  try
-  {
-    logoDataUrl = await readLogo(file);
-    logoError = null;
-  }
-  catch
-  {
-    logoError = 'Logo could not be read.';
-  }
+  logoDataUrl = result.dataUrl;
+  logoError = null;
   logoRemoveButton.disabled = logoDataUrl === null;
   logoSizeInput.disabled = logoDataUrl === null;
   render();
@@ -327,6 +330,10 @@ async function download(extension: DownloadExtension): Promise<void>
   window.clearTimeout(renderTimer);
   render();
   if (currentInput === null)
+  {
+    return;
+  }
+  if (extension === 'png' && downloadPngButton.disabled)
   {
     return;
   }

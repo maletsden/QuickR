@@ -16,6 +16,47 @@ export function validateLogoFile(file: { type: string; size: number }): string |
   return null;
 }
 
+export type LogoResult = { dataUrl: string } | { error: string };
+
+const UNREADABLE_LOGO_ERROR = 'Logo could not be read as an image.';
+
+// Validates, reads and decodes the logo. Decoding catches files whose type passes but content is not an image
+// (e.g. a renamed PDF): qr-code-styling waits forever for an image that never loads.
+export async function loadLogo(
+  file: File,
+  read: (file: File) => Promise<string> = readLogo,
+  decode: (dataUrl: string) => Promise<void> = decodeImage,
+): Promise<LogoResult>
+{
+  const error = validateLogoFile(file);
+  if (error !== null)
+  {
+    return { error };
+  }
+  try
+  {
+    const dataUrl = await read(file);
+    await decode(dataUrl);
+    return { dataUrl };
+  }
+  catch
+  {
+    return { error: UNREADABLE_LOGO_ERROR };
+  }
+}
+
+export async function decodeImage(dataUrl: string): Promise<void>
+{
+  const image = new Image();
+  image.src = dataUrl;
+  await image.decode();
+  // An SVG without intrinsic size decodes but would be drawn at 0x0.
+  if (image.naturalWidth === 0 || image.naturalHeight === 0)
+  {
+    throw new Error(UNREADABLE_LOGO_ERROR);
+  }
+}
+
 export function readLogo(file: File): Promise<string>
 {
   return new Promise((resolve, reject) =>

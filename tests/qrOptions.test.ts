@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { PRESET_IDS, presetStyles } from '../src/presets';
-import { buildQrOptions, errorCorrectionFor, fitsInQr, marginPx, moduleCount } from '../src/qrOptions';
+import { buildQrOptions, errorCorrectionFor, fitsInQr, marginPx, minimumSizePx, moduleCount } from '../src/qrOptions';
 import { DEFAULT_SETTINGS } from '../src/types';
 
 // Byte capacity of version 40 is 2331 at M and 1273 at H.
@@ -86,5 +86,15 @@ describe('buildQrOptions', () => {
 describe('presetStyles', () => {
   it('defines a dot style for every preset', () => {
     expect(PRESET_IDS.every((id) => presetStyles(id).dotsType)).toBe(true);
+  });
+});
+
+describe('minimumSizePx', () => {
+  it('needs two pixels per module including the margin', () => {
+    expect(minimumSizePx(25, 4)).toBe(66);
+  });
+
+  it('needs no margin pixels for zero margin', () => {
+    expect(minimumSizePx(25, 0)).toBe(50);
   });
 });

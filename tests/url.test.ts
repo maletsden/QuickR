@@ -72,3 +72,13 @@ describe('buildUrl with a lenient URL parser', () => {
     expect(buildUrl('https', 'exa mple.com/a')).toBeNull();
   });
 });
+
+describe('buildUrl with nested URLs', () => {
+  it('accepts a URL in the query', () => {
+    expect(buildUrl('https', 'example.com/redirect?to=https://other.com')).toBe('https://example.com/redirect?to=https://other.com');
+  });
+
+  it('accepts a URL in the path', () => {
+    expect(buildUrl('https', 'web.archive.org/web/2020/https://example.com')).toBe('https://web.archive.org/web/2020/https://example.com');
+  });
+});

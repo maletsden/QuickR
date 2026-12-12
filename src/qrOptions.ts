@@ -8,6 +8,8 @@ import type { ErrorCorrection, QrInput } from './types';
 // Type number 0 lets the encoder pick the smallest version that fits.
 const AUTO_TYPE_NUMBER = 0;
 const TRANSPARENT_COLOR = 'rgba(0,0,0,0)';
+// qr-code-styling rounds the module size down to whole pixels; below 2 px it collapses to 0 (blank) or distorts the margin.
+const MIN_PX_PER_MODULE = 2;
 
 function encode(data: string, errorCorrection: ErrorCorrection): ReturnType<typeof qrcode>
 {
@@ -47,6 +49,12 @@ export function moduleCount(data: string, errorCorrection: ErrorCorrection): num
 export function marginPx(widthPx: number, modules: number, marginModules: number): number
 {
   return Math.round((widthPx * marginModules) / (modules + (2 * marginModules)));
+}
+
+// Smallest image width that still gives every module, quiet zone included, MIN_PX_PER_MODULE pixels.
+export function minimumSizePx(modules: number, marginModules: number): number
+{
+  return MIN_PX_PER_MODULE * (modules + (2 * marginModules));
 }
 
 export function buildQrOptions(input: QrInput, widthPx: number, type: DrawType): Options

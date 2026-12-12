@@ -2,6 +2,8 @@ import type { Scheme } from './types';
 
 const SCHEME_PATTERN = /^(https?):\/\//i;
 const SCHEME_SEPARATOR = '://';
+// Any scheme at the start of the rest, e.g. "ftp://"; nested URLs later in the path or query stay allowed.
+const LEADING_SCHEME_PATTERN = /^[a-z][a-z0-9+.-]*:\/\//i;
 // Host and port: everything before the path, query or fragment.
 const AUTHORITY_PATTERN = /^[^/?#]*/;
 const WHITESPACE_PATTERN = /\s/;
@@ -28,7 +30,7 @@ export function buildUrl(scheme: Scheme, rest: string): string | null
 {
   const trimmedRest = rest.trim();
   // A second scheme (e.g. "ftp://x.com") would parse as host "ftp" with a "//" path; reject it.
-  if (trimmedRest === '' || trimmedRest.includes(SCHEME_SEPARATOR))
+  if (trimmedRest === '' || LEADING_SCHEME_PATTERN.test(trimmedRest))
   {
     return null;
   }
