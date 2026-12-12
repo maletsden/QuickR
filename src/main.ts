@@ -3,12 +3,13 @@ import QRCodeStyling from 'qr-code-styling';
 import './style.css';
 import { canCopyImage, copyPngBlob } from './clipboard';
 import { contrastWarnings } from './contrast';
-import type { ContrastWarning } from './contrast';
 import { requireElement } from './dom';
 import { fileBaseName } from './fileName';
 import { ACCEPTED_LOGO_TYPES, loadLogo } from './logo';
 import { buildQrOptions, errorCorrectionFor, exportSizePx, minimumSizePx, tryModuleCount } from './qrOptions';
 import { loadSettings, openStorage, resetSettings, saveSettings } from './settings';
+import { previewStatus } from './status';
+import type { UrlState } from './status';
 import { COLOR_SWATCHES, SWATCH_BACKGROUND, matchingSwatch } from './swatches';
 import type { ColorSwatch } from './swatches';
 import {
@@ -24,6 +25,7 @@ import {
 } from './types';
 import type { DownloadExtension, PresetId, QrInput, QrSettings, Scheme } from './types';
 import { setupLogoDrop } from './ui/dropZone';
+import { renderStatus } from './ui/statusView';
 import { createDesignThumbnails } from './ui/thumbnails';
 import { buildUrl, splitScheme, toQrData } from './url';
 
@@ -31,17 +33,17 @@ const PREVIEW_DEBOUNCE_MS = 150;
 // At least twice the largest displayed preview width (.preview-tile in style.css), so the canvas stays sharp on
 // high-DPI screens; a scaled SVG shows seams between modules.
 const PREVIEW_RENDER_PX = 640;
-const EMPTY_TEXT = 'Paste a link to start';
 const COPY_TEXT = 'Copy';
 const COPIED_TEXT = 'Copied';
 const COPIED_FEEDBACK_MS = 1500;
 const COPY_ERROR = 'Could not copy image. Use Download instead.';
 
-const CONTRAST_MESSAGES: Record<ContrastWarning, string> = {
-  'low-contrast': 'Low contrast between code and background. Some scanners may fail to read it.',
-  inverted: 'Light code on a dark background. Some scanners cannot read inverted codes.',
-};
-const HTTP_NOTE = 'Some phones warn before opening http:// links.';
+interface CodeResult
+{
+  urlState: UrlState;
+  // Minimum PNG width when the chosen PNG size is too small; null otherwise.
+  pngTooSmallMinimumPx: number | null;
+}
 
 const schemeSelect = requireElement<HTMLSelectElement>('scheme');
 const urlInput = requireElement<HTMLInputElement>('url');
@@ -212,16 +214,6 @@ function readSettingsFromControls(): QrSettings
   };
 }
 
-function showMessages(messages: string[]): void
-{
-  statusList.replaceChildren(...messages.map((message) =>
-  {
-    const item = document.createElement('li');
-    item.textContent = message;
-    return item;
-  }));
-}
-
 function updateAdvancedSummary(): void
 {
   const marginText = `margin ${settings.marginModules}`;
@@ -234,8 +226,6 @@ function clearPreview(): void
   currentInput = null;
   currentExportPx = null;
   previewTile.hidden = true;
-  previewEmpty.hidden = false;
-  previewEmpty.textContent = EMPTY_TEXT;
   setExportEnabled(false);
 }
 
@@ -256,36 +246,42 @@ function render(): void
   updateSwatches();
   designThumbnails.update(settings);
 
-  const messages: string[] = [];
-  if (logoError !== null)
-  {
-    messages.push(logoError);
-  }
+  const hasLogo = logoDataUrl !== null;
+  const code = renderCode(hasLogo);
+  const status = previewStatus({
+    urlState: code.urlState,
+    hasLogo,
+    logoError,
+    contrast: contrastWarnings(settings.foreground, settings.background, settings.transparentBackground),
+    scheme: settings.scheme,
+    pngTooSmallMinimumPx: code.pngTooSmallMinimumPx,
+    copyError,
+  });
+  renderStatus(statusList, previewEmpty, status);
+}
 
+// Draws the preview and updates the export state from the current settings and URL.
+function renderCode(hasLogo: boolean): CodeResult
+{
   if (urlInput.value.trim() === '')
   {
     clearPreview();
-    showMessages(messages);
-    return;
+    return { urlState: 'empty', pngTooSmallMinimumPx: null };
   }
 
   const url = buildUrl(settings.scheme, urlInput.value);
   if (url === null)
   {
     clearPreview();
-    showMessages([...messages, 'Enter a valid URL.']);
-    return;
+    return { urlState: 'invalid', pngTooSmallMinimumPx: null };
   }
 
   const data = toQrData(url);
-  const hasLogo = logoDataUrl !== null;
-  const errorCorrection = errorCorrectionFor(hasLogo);
-  const moduleCount = tryModuleCount(data, errorCorrection);
+  const moduleCount = tryModuleCount(data, errorCorrectionFor(hasLogo));
   if (moduleCount === null)
   {
     clearPreview();
-    showMessages([...messages, hasLogo ? 'URL too long for a QR code with a logo.' : 'URL too long for a QR code.']);
-    return;
+    return { urlState: 'too-long', pngTooSmallMinimumPx: null };
   }
 
   currentInput = { data, settings, logoDataUrl, logoSize: Number(logoSizeInput.value), moduleCount };
@@ -300,30 +296,13 @@ function render(): void
     preview.update(options);
   }
   previewTile.hidden = false;
-  previewEmpty.hidden = true;
+  previewTile.classList.toggle('transparent', settings.transparentBackground);
 
   const minimumPngSizePx = minimumSizePx(moduleCount, settings.marginModules);
   currentExportPx = exportSizePx(settings.format, settings.sizePx, minimumPngSizePx);
   // In SVG mode the copied PNG is raised to the minimum, so both buttons follow the same rule.
   setExportEnabled(currentExportPx !== null);
-  if (currentExportPx === null)
-  {
-    messages.push(`PNG size too small for this URL. Use at least ${minimumPngSizePx} px.`);
-  }
-
-  for (const warning of contrastWarnings(settings.foreground, settings.background, settings.transparentBackground))
-  {
-    messages.push(CONTRAST_MESSAGES[warning]);
-  }
-  if (settings.scheme === 'http')
-  {
-    messages.push(HTTP_NOTE);
-  }
-  if (copyError !== null)
-  {
-    messages.push(copyError);
-  }
-  showMessages(messages);
+  return { urlState: 'ok', pngTooSmallMinimumPx: currentExportPx === null ? minimumPngSizePx : null };
 }
 
 function scheduleRender(): void
