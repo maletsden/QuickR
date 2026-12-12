@@ -2,6 +2,9 @@ import type { Scheme } from './types';
 
 const SCHEME_PATTERN = /^(https?):\/\//i;
 const SCHEME_SEPARATOR = '://';
+// Host and port: everything before the path, query or fragment.
+const AUTHORITY_PATTERN = /^[^/?#]*/;
+const WHITESPACE_PATTERN = /\s/;
 
 export interface SplitUrl
 {
@@ -29,6 +32,12 @@ export function buildUrl(scheme: Scheme, rest: string): string | null
   {
     return null;
   }
+  // Checked on the raw text: Chromium percent-encodes spaces in the host instead of rejecting them.
+  const authority = AUTHORITY_PATTERN.exec(trimmedRest)?.[0] ?? '';
+  if (WHITESPACE_PATTERN.test(authority))
+  {
+    return null;
+  }
   const candidate = `${scheme}${SCHEME_SEPARATOR}${trimmedRest}`;
   let parsed: URL;
   try
@@ -39,9 +48,17 @@ export function buildUrl(scheme: Scheme, rest: string): string | null
   {
     return null;
   }
-  if (parsed.hostname === '' || parsed.hostname.includes(' '))
+  if (parsed.hostname === '')
   {
     return null;
   }
   return candidate;
+}
+
+// qr-code-styling encodes each character as one byte (Latin-1), so non-ASCII text would be garbled.
+// URL.href punycodes the host and percent-encodes the rest, which every scanner decodes back.
+// Caller passes a URL accepted by buildUrl.
+export function toQrData(url: string): string
+{
+  return new URL(url).href;
 }

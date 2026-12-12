@@ -31,6 +31,8 @@ export const SIZE_PX_MAX = 4096;
 export const SIZE_PRESETS_PX: readonly number[] = [256, 512, 1024, 2048];
 // Linear coefficient: 0.5 of the width covers 25% of the code area, the most H error correction tolerates safely.
 export const LOGO_SIZE_MAX = 0.5;
+export const LOGO_SIZE_MIN = 0.1;
+export const LOGO_SIZE_STEP = 0.05;
 export const LOGO_SIZE_DEFAULT = 0.3;
 
 export const DEFAULT_SETTINGS: QrSettings = {

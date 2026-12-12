@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { buildUrl, splitScheme } from '../src/url';
+import { buildUrl, splitScheme, toQrData } from '../src/url';
 
 describe('splitScheme', () => {
   it('returns null scheme when input has none', () => {
@@ -39,5 +39,36 @@ describe('buildUrl', () => {
 
   it('rejects rest that carries its own scheme', () => {
     expect(buildUrl('https', 'ftp://x.com')).toBeNull();
+  });
+});
+
+describe('toQrData', () => {
+  it('encodes non-ASCII host and path as ASCII', () => {
+    expect(toQrData('https://münchen.de/путь')).toBe('https://xn--mnchen-3ya.de/%D0%BF%D1%83%D1%82%D1%8C');
+  });
+
+  it('keeps an ASCII URL readable', () => {
+    expect(toQrData('https://example.com/path?q=1#h')).toBe('https://example.com/path?q=1#h');
+  });
+});
+
+describe('buildUrl with a lenient URL parser', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('rejects a host with spaces even when the parser percent-encodes it', () => {
+    // Chromium parses "https://exa mple.com" to hostname "exa%20mple.com" instead of throwing like Node.
+    const NodeUrl = URL;
+    vi.stubGlobal('URL', class extends NodeUrl {
+      constructor(url: string) {
+        super(url.replace(' ', ''));
+      }
+
+      override get hostname(): string {
+        return 'exa%20mple.com';
+      }
+    });
+    expect(buildUrl('https', 'exa mple.com/a')).toBeNull();
   });
 });

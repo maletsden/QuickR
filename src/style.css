@@ -1,0 +1,323 @@
+:root {
+  --surface: #eceff3;
+  --text: #1f2933;
+  --muted: #7b8794;
+  /* Text-bearing accent: passes WCAG AA 4.5:1 with white. */
+  --accent-text: #0a7f74;
+  /* Non-text accent only (focus ring, slider fill); too light for text. */
+  --accent: #0fb5a6;
+  --shadow-dark: #cfd4da;
+  --shadow-light: #ffffff;
+
+  --raised: 3px 3px 6px var(--shadow-dark), -3px -3px 6px var(--shadow-light);
+  --raised-large: 8px 8px 18px var(--shadow-dark), -8px -8px 18px var(--shadow-light);
+  --pressed: inset 3px 3px 6px var(--shadow-dark), inset -3px -3px 6px var(--shadow-light);
+  --pressed-small: inset 2px 2px 5px var(--shadow-dark), inset -2px -2px 5px var(--shadow-light);
+
+  --radius: 10px;
+  --radius-pill: 999px;
+  --gap: 16px;
+
+  color-scheme: light;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--text);
+  background: var(--surface);
+  accent-color: var(--accent-text);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 24px;
+}
+
+/* Neumorphic shadows hide the default outline, so every control gets an explicit ring. */
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.chip:has(input:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 960px;
+  margin: 0 auto 24px;
+}
+
+.logo {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.logo span {
+  color: var(--accent-text);
+}
+
+.tag {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  color: var(--accent-text);
+  box-shadow: var(--pressed-small);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 32px;
+  max-width: 960px;
+  margin: 0 auto;
+  align-items: start;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.label {
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.pressed {
+  padding: 9px 12px;
+  border: 0;
+  border-radius: var(--radius);
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  box-shadow: var(--pressed);
+}
+
+.url-row {
+  display: flex;
+  gap: 8px;
+}
+
+.url-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.chip {
+  position: relative;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  box-shadow: var(--raised);
+}
+
+/* Visually hidden but still focusable and announced. */
+.chip input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.chip:has(input:checked) {
+  font-weight: 700;
+  color: var(--accent-text);
+  box-shadow: var(--pressed-small);
+}
+
+.inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.color,
+.check,
+.range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+input[type="color"] {
+  width: 40px;
+  height: 32px;
+  padding: 3px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--pressed-small);
+  cursor: pointer;
+}
+
+input[type="color"]:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+input[type="range"] {
+  flex: 1;
+  max-width: 240px;
+  accent-color: var(--accent);
+}
+
+.custom-size input {
+  width: 100px;
+}
+
+.file {
+  max-width: 100%;
+  font: inherit;
+}
+
+.file::file-selector-button {
+  margin-right: 10px;
+  padding: 7px 14px;
+  border: 0;
+  border-radius: var(--radius);
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: var(--raised);
+  cursor: pointer;
+}
+
+button {
+  padding: 10px 16px;
+  border: 0;
+  border-radius: var(--radius);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.raised {
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: var(--raised);
+}
+
+.raised:active:not(:disabled) {
+  box-shadow: var(--pressed-small);
+}
+
+.small {
+  padding: 6px 12px;
+}
+
+.primary {
+  color: #ffffff;
+  background: var(--accent-text);
+  box-shadow: var(--raised);
+}
+
+.downloads {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.downloads button {
+  flex: 1;
+}
+
+.preview-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  position: sticky;
+  top: 24px;
+}
+
+.preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 1;
+  padding: 20px;
+  border-radius: 16px;
+  box-shadow: var(--raised-large);
+}
+
+.preview canvas {
+  width: 100%;
+  height: auto;
+}
+
+.preview.empty > * {
+  display: none;
+}
+
+.preview.empty::after {
+  content: "Enter a URL to see the code";
+  color: var(--muted);
+  text-align: center;
+}
+
+.messages {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.messages li + li {
+  margin-top: 6px;
+}
+
+@media (max-width: 720px) {
+  body {
+    padding: 16px;
+  }
+
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .preview-column {
+    position: static;
+    order: -1;
+    align-items: center;
+  }
+}

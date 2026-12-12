@@ -1,6 +1,6 @@
 export const LOGO_MAX_BYTES = 5 * 1024 * 1024;
 
-const ACCEPTED_LOGO_TYPES: readonly string[] = ['image/png', 'image/jpeg', 'image/svg+xml', 'image/webp', 'image/gif'];
+export const ACCEPTED_LOGO_TYPES: readonly string[] = ['image/png', 'image/jpeg', 'image/svg+xml', 'image/webp', 'image/gif'];
 
 // Returns an error message, or null when the file is acceptable.
 export function validateLogoFile(file: { type: string; size: number }): string | null

@@ -3,10 +3,85 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>QR Generator</title>
+    <!-- Empty inline icon: stops the browser requesting /favicon.ico (no network calls after load). -->
+    <link rel="icon" href="data:," />
+    <title>QuickR</title>
   </head>
   <body>
-    <div id="app"></div>
+    <header class="app-header">
+      <h1 class="logo">Quick<span>R</span></h1>
+      <span class="tag">runs in your browser</span>
+    </header>
+
+    <main class="layout">
+      <form class="controls" id="controls" autocomplete="off">
+        <div class="field">
+          <label class="label" for="url">URL</label>
+          <div class="url-row">
+            <select id="scheme" class="pressed" aria-label="Scheme">
+              <option value="https">https://</option>
+              <option value="http">http://</option>
+            </select>
+            <input id="url" class="pressed" type="text" inputmode="url" spellcheck="false" placeholder="example.com/page" />
+          </div>
+        </div>
+
+        <fieldset class="field">
+          <legend class="label">Design</legend>
+          <div class="chips">
+            <label class="chip"><input type="radio" name="preset" value="classic" /><span>Classic</span></label>
+            <label class="chip"><input type="radio" name="preset" value="rounded" /><span>Rounded</span></label>
+            <label class="chip"><input type="radio" name="preset" value="dots" /><span>Dots</span></label>
+            <label class="chip"><input type="radio" name="preset" value="classy" /><span>Classy</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="field">
+          <legend class="label">Colors</legend>
+          <div class="inline">
+            <label class="color">Code <input id="foreground" type="color" /></label>
+            <label class="color">Background <input id="background" type="color" /></label>
+            <label class="check"><input id="transparent" type="checkbox" /> Transparent background</label>
+          </div>
+        </fieldset>
+
+        <fieldset class="field">
+          <legend class="label">Logo</legend>
+          <div class="inline">
+            <input id="logo" class="file" type="file" />
+            <button id="logo-remove" class="raised small" type="button" disabled>Remove</button>
+          </div>
+          <label class="range">Size <input id="logo-size" type="range" disabled /></label>
+        </fieldset>
+
+        <div class="field">
+          <label class="label" for="margin">Margin</label>
+          <div class="range">
+            <input id="margin" type="range" step="1" />
+            <output id="margin-value" for="margin"></output>
+          </div>
+        </div>
+
+        <fieldset class="field">
+          <legend class="label">Size (PNG)</legend>
+          <div class="chips" id="size-chips"></div>
+          <label class="inline custom-size">Custom
+            <input id="size-custom" class="pressed" type="number" step="1" /> px
+          </label>
+        </fieldset>
+
+        <div class="downloads">
+          <button id="download-png" class="primary" type="button" disabled>Download PNG</button>
+          <button id="download-svg" class="raised" type="button" disabled>Download SVG</button>
+        </div>
+      </form>
+
+      <section class="preview-column" aria-label="Preview">
+        <div class="preview" id="preview"></div>
+        <ul class="messages" id="messages" role="status" aria-live="polite"></ul>
+      </section>
+    </main>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
