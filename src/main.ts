@@ -23,6 +23,7 @@ import {
   SIZE_PX_MIN,
 } from './types';
 import type { DownloadExtension, PresetId, QrInput, QrSettings, Scheme } from './types';
+import { setupLogoDrop } from './ui/dropZone';
 import { createDesignThumbnails } from './ui/thumbnails';
 import { buildUrl, splitScheme, toQrData } from './url';
 
@@ -52,6 +53,10 @@ const foregroundInput = requireElement<HTMLInputElement>('foreground');
 const backgroundInput = requireElement<HTMLInputElement>('background');
 const transparentInput = requireElement<HTMLInputElement>('transparent');
 const logoInput = requireElement<HTMLInputElement>('logo');
+const logoDrop = requireElement<HTMLLabelElement>('logo-drop');
+const logoLoaded = requireElement<HTMLDivElement>('logo-loaded');
+const logoThumb = requireElement<HTMLImageElement>('logo-thumb');
+const logoName = requireElement<HTMLSpanElement>('logo-name');
 const logoRemoveButton = requireElement<HTMLButtonElement>('logo-remove');
 const logoSizeInput = requireElement<HTMLInputElement>('logo-size');
 const sizeBlock = requireElement<HTMLFieldSetElement>('size-block');
@@ -338,7 +343,7 @@ function onUrlInput(): void
   scheduleRender();
 }
 
-async function onLogoChange(): Promise<void>
+function onLogoInputChange(): void
 {
   const file = logoInput.files?.[0];
   // Clear the picker so choosing the same file again still fires `change`.
@@ -347,6 +352,25 @@ async function onLogoChange(): Promise<void>
   {
     return;
   }
+  void loadLogoFile(file);
+}
+
+// Null file name shows the empty drop zone.
+function showLogoLoaded(fileName: string | null): void
+{
+  logoDrop.hidden = fileName !== null;
+  logoLoaded.hidden = fileName === null;
+  logoName.textContent = fileName ?? '';
+  if (logoDataUrl === null)
+  {
+    logoThumb.removeAttribute('src');
+    return;
+  }
+  logoThumb.src = logoDataUrl;
+}
+
+async function loadLogoFile(file: File): Promise<void>
+{
   logoLoadId++;
   const loadId = logoLoadId;
   const result = await loadLogo(file);
@@ -364,8 +388,7 @@ async function onLogoChange(): Promise<void>
   }
   logoDataUrl = result.dataUrl;
   logoError = null;
-  logoRemoveButton.disabled = false;
-  logoSizeInput.disabled = false;
+  showLogoLoaded(file.name);
   render();
 }
 
@@ -375,8 +398,9 @@ function onLogoRemove(): void
   logoDataUrl = null;
   logoError = null;
   copyError = null;
-  logoRemoveButton.disabled = true;
-  logoSizeInput.disabled = true;
+  showLogoLoaded(null);
+  // The focused Remove button is now hidden; keep keyboard focus in the logo card.
+  logoInput.focus();
   render();
 }
 
@@ -519,7 +543,8 @@ controlsForm.addEventListener('input', (event) =>
   scheduleRender();
 });
 controlsForm.addEventListener('submit', (event) => event.preventDefault());
-logoInput.addEventListener('change', () => void onLogoChange());
+logoInput.addEventListener('change', onLogoInputChange);
+setupLogoDrop(logoDrop, (file) => void loadLogoFile(file));
 logoRemoveButton.addEventListener('click', onLogoRemove);
 for (const radio of sizeRadios())
 {

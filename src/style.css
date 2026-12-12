@@ -206,7 +206,7 @@ legend.card-head {
   padding: 0;
 }
 
-legend.card-head + * {
+legend.card-head ~ * {
   clear: both;
 }
 
