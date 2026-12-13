@@ -433,7 +433,12 @@ legend.card-head ~ * {
   height: 24px;
 }
 
-.drop-zone.drag-active {
+/* Highlights the Logo card, so a drop target shows even while a logo is loaded and the drop zone is hidden. */
+.card.drag-active {
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+
+.drag-active .drop-zone {
   border-color: var(--accent);
   background: var(--accent-pale);
 }
@@ -670,6 +675,14 @@ details[open] > summary.card-head::after {
   border: 2px dashed var(--placeholder-line);
   border-radius: 16px;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%233a3a42' stroke-width='4'%3E%3Crect x='14' y='14' width='22' height='22' rx='4'/%3E%3Crect x='64' y='14' width='22' height='22' rx='4'/%3E%3Crect x='14' y='64' width='22' height='22' rx='4'/%3E%3C/svg%3E") center / 100% no-repeat;
+}
+
+.status-region {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
 }
 
 .status {

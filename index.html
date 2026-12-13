@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Inline logo: no request for /favicon.ico (no network calls after load). -->
+    <!-- Inline logo: no request for /favicon.ico (no network calls after load). The style keeps the ring visible on dark tab bars. -->
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='6' y='6' width='32' height='32' rx='9' fill='none' stroke='%23111111' stroke-width='6'/%3E%3Crect x='15' y='15' width='14' height='14' rx='4' fill='%236D4AFF'/%3E%3Cpath d='M31 31 L42 42' stroke='%23111111' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2048%2048'%3E%3Cstyle%3E.ink%7Bstroke:%23111111%7D@media%20(prefers-color-scheme:dark)%7B.ink%7Bstroke:%23ffffff%7D%7D%3C/style%3E%3Crect%20class='ink'%20x='6'%20y='6'%20width='32'%20height='32'%20rx='9'%20fill='none'%20stroke-width='6'/%3E%3Crect%20x='15'%20y='15'%20width='14'%20height='14'%20rx='4'%20fill='%236D4AFF'/%3E%3Cpath%20class='ink'%20d='M31%2031%20L42%2042'%20stroke-width='6'%20stroke-linecap='round'/%3E%3C/svg%3E"
     />
     <title>QuickR</title>
   </head>
@@ -21,6 +21,7 @@
       <span class="tag">runs in your browser</span>
     </header>
 
+    <main>
     <form class="layout" id="controls" autocomplete="off">
       <div class="controls-column">
         <h2 class="title">Make a QR code <span>Paste a link, done.</span></h2>
@@ -75,7 +76,7 @@
             <label class="check"><input id="transparent" type="checkbox" /> Transparent background</label>
           </fieldset>
 
-          <fieldset class="card">
+          <fieldset class="card" id="logo-card">
             <legend class="card-head">
               <span class="icon-chip" aria-hidden="true">
                 <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="9" cy="10" r="2" /><path d="m21 16-5-5-9 9" /></svg>
@@ -124,11 +125,13 @@
         </details>
       </div>
 
-      <aside class="preview-column" aria-label="Preview and download">
+      <section class="preview-column" aria-label="Preview and download">
         <div class="preview-card">
           <div class="preview-tile" id="preview-tile"></div>
-          <p class="preview-empty" id="preview-empty"></p>
-          <ul class="status" id="status" role="status"></ul>
+          <div class="status-region" role="status">
+            <p class="preview-empty" id="preview-empty"></p>
+            <ul class="status" id="status"></ul>
+          </div>
         </div>
         <div class="export-bar">
           <fieldset class="format-switch">
@@ -147,8 +150,9 @@
           </div>
           <p class="shortcut-hint" id="shortcut-hint">Ctrl+S to download</p>
         </div>
-      </aside>
+      </section>
     </form>
+    </main>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

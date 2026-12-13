@@ -93,3 +93,13 @@ export function previewStatus(input: StatusInput): PreviewStatus
   }
   return { emptyText: null, badges };
 }
+
+// Screen readers announce every change to the status region, so an unchanged status must not be redrawn.
+export function isSameStatus(previous: PreviewStatus, next: PreviewStatus): boolean
+{
+  if (previous.emptyText !== next.emptyText || previous.badges.length !== next.badges.length)
+  {
+    return false;
+  }
+  return previous.badges.every((badge, index) => badge.tone === next.badges[index].tone && badge.text === next.badges[index].text);
+}

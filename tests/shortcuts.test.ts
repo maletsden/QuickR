@@ -10,13 +10,12 @@ describe('isTextEntryTarget', () => {
     expect(isTextEntryTarget({ tagName: 'INPUT', type: 'number' })).toBe(true);
   });
 
-  it('treats an input without a type as text entry', () => {
-    expect(isTextEntryTarget({ tagName: 'INPUT', type: '' })).toBe(true);
+  it('treats textarea as text entry', () => {
+    expect(isTextEntryTarget({ tagName: 'TEXTAREA' })).toBe(true);
   });
 
-  it('treats textarea and select as text entry', () => {
-    expect(isTextEntryTarget({ tagName: 'TEXTAREA' })).toBe(true);
-    expect(isTextEntryTarget({ tagName: 'SELECT' })).toBe(true);
+  it('does not treat a select as text entry, so paste fills the URL while the scheme list is focused', () => {
+    expect(isTextEntryTarget({ tagName: 'SELECT' })).toBe(false);
   });
 
   it('does not treat radios, sliders or buttons as text entry', () => {
@@ -33,17 +32,27 @@ describe('isTextEntryTarget', () => {
 
 describe('isDownloadShortcut', () => {
   it('detects Ctrl+S and Cmd+S', () => {
-    expect(isDownloadShortcut({ ...NO_MODIFIERS, key: 's', ctrlKey: true })).toBe(true);
-    expect(isDownloadShortcut({ ...NO_MODIFIERS, key: 'S', metaKey: true })).toBe(true);
+    expect(isDownloadShortcut({ ...NO_MODIFIERS, key: 's', code: 'KeyS', ctrlKey: true })).toBe(true);
+    expect(isDownloadShortcut({ ...NO_MODIFIERS, key: 'S', code: 'KeyS', metaKey: true })).toBe(true);
+  });
+
+  it('detects Ctrl+S on a non-Latin layout by the physical key', () => {
+    expect(isDownloadShortcut({ ...NO_MODIFIERS, key: 'ы', code: 'KeyS', ctrlKey: true })).toBe(true);
+    expect(isDownloadShortcut({ ...NO_MODIFIERS, key: 'і', code: 'KeyS', ctrlKey: true })).toBe(true);
+  });
+
+  it('follows the typed letter on a Latin layout where S is elsewhere', () => {
+    expect(isDownloadShortcut({ ...NO_MODIFIERS, key: 'o', code: 'KeyS', ctrlKey: true })).toBe(false);
+    expect(isDownloadShortcut({ ...NO_MODIFIERS, key: 's', code: 'Semicolon', ctrlKey: true })).toBe(true);
   });
 
   it('ignores Ctrl+Shift+S, Alt+S and plain s', () => {
-    expect(isDownloadShortcut({ ...NO_MODIFIERS, key: 'S', ctrlKey: true, shiftKey: true })).toBe(false);
-    expect(isDownloadShortcut({ ...NO_MODIFIERS, key: 's', ctrlKey: true, altKey: true })).toBe(false);
-    expect(isDownloadShortcut({ ...NO_MODIFIERS, key: 's' })).toBe(false);
+    expect(isDownloadShortcut({ ...NO_MODIFIERS, key: 'S', code: 'KeyS', ctrlKey: true, shiftKey: true })).toBe(false);
+    expect(isDownloadShortcut({ ...NO_MODIFIERS, key: 's', code: 'KeyS', ctrlKey: true, altKey: true })).toBe(false);
+    expect(isDownloadShortcut({ ...NO_MODIFIERS, key: 's', code: 'KeyS' })).toBe(false);
   });
 
   it('ignores other keys with Ctrl', () => {
-    expect(isDownloadShortcut({ ...NO_MODIFIERS, key: 'v', ctrlKey: true })).toBe(false);
+    expect(isDownloadShortcut({ ...NO_MODIFIERS, key: 'v', code: 'KeyV', ctrlKey: true })).toBe(false);
   });
 });

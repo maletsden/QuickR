@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { previewStatus } from '../src/status';
+import { isSameStatus, previewStatus } from '../src/status';
 import type { StatusInput } from '../src/status';
 
 const base: StatusInput = {
@@ -67,5 +67,19 @@ describe('previewStatus', () => {
   it('adds the copy error last', () => {
     const badges = previewStatus({ ...base, scheme: 'http', copyError: 'Could not copy image. Use Download instead.' }).badges;
     expect(badges[badges.length - 1]).toEqual({ tone: 'warning', text: 'Could not copy image. Use Download instead.' });
+  });
+});
+
+describe('isSameStatus', () => {
+  const scannable = previewStatus(base);
+
+  it('treats statuses with equal text and badges as the same', () => {
+    expect(isSameStatus(scannable, previewStatus(base))).toBe(true);
+  });
+
+  it('sees a changed badge, an extra badge and a changed empty text', () => {
+    expect(isSameStatus(scannable, previewStatus({ ...base, contrast: ['inverted'] }))).toBe(false);
+    expect(isSameStatus(scannable, previewStatus({ ...base, scheme: 'http' }))).toBe(false);
+    expect(isSameStatus(previewStatus({ ...base, urlState: 'empty' }), previewStatus({ ...base, urlState: 'invalid' }))).toBe(false);
   });
 });

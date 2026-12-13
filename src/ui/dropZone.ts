@@ -8,7 +8,8 @@ function carriesFiles(event: DragEvent): boolean
 }
 
 // Files dropped anywhere on the page load as the logo; other drags keep the browser's behavior.
-export function setupLogoDrop(dropZone: HTMLElement, onFile: (file: File) => void): void
+// dropTarget is highlighted while files are dragged over the page.
+export function setupLogoDrop(dropTarget: HTMLElement, onFile: (file: File) => void): void
 {
   // dragenter/dragleave fire for every child element crossed, so count them to avoid flicker.
   let dragDepth = 0;
@@ -16,7 +17,7 @@ export function setupLogoDrop(dropZone: HTMLElement, onFile: (file: File) => voi
   function endDrag(): void
   {
     dragDepth = 0;
-    dropZone.classList.remove(DRAG_ACTIVE_CLASS);
+    dropTarget.classList.remove(DRAG_ACTIVE_CLASS);
   }
 
   document.addEventListener('dragenter', (event) =>
@@ -26,7 +27,7 @@ export function setupLogoDrop(dropZone: HTMLElement, onFile: (file: File) => voi
       return;
     }
     dragDepth++;
-    dropZone.classList.add(DRAG_ACTIVE_CLASS);
+    dropTarget.classList.add(DRAG_ACTIVE_CLASS);
   });
   document.addEventListener('dragleave', (event) =>
   {

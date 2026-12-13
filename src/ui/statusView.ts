@@ -1,3 +1,4 @@
+import { isSameStatus } from '../status';
 import type { PreviewStatus, StatusBadge } from '../status';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
@@ -31,9 +32,21 @@ function badgeItem(badge: StatusBadge): HTMLLIElement
   return item;
 }
 
-export function renderStatus(list: HTMLUListElement, empty: HTMLElement, status: PreviewStatus): void
+// The list and empty text sit inside one role="status" region, so screen readers announce their changes.
+export function createStatusView(list: HTMLUListElement, empty: HTMLElement): { show(status: PreviewStatus): void }
 {
-  list.replaceChildren(...status.badges.map(badgeItem));
-  empty.hidden = status.emptyText === null;
-  empty.textContent = status.emptyText ?? '';
+  let shown: PreviewStatus | null = null;
+  return {
+    show(status: PreviewStatus): void
+    {
+      if (shown !== null && isSameStatus(shown, status))
+      {
+        return;
+      }
+      shown = status;
+      list.replaceChildren(...status.badges.map(badgeItem));
+      empty.hidden = status.emptyText === null;
+      empty.textContent = status.emptyText ?? '';
+    },
+  };
 }

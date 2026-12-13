@@ -8,6 +8,10 @@ describe('COLOR_SWATCHES', () => {
   it.each(COLOR_SWATCHES)('$name passes the scan contrast check on white', (swatch) => {
     expect(contrastWarnings(swatch.foreground, SWATCH_BACKGROUND, false)).toEqual([]);
   });
+
+  it.each(COLOR_SWATCHES)('$name is lowercase, as color inputs report it', (swatch) => {
+    expect(swatch.foreground).toBe(swatch.foreground.toLowerCase());
+  });
 });
 
 describe('matchingSwatch', () => {

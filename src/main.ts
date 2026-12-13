@@ -3,7 +3,6 @@ import QRCodeStyling from 'qr-code-styling';
 import './style.css';
 import { canCopyImage, copyPngBlob } from './clipboard';
 import { contrastWarnings } from './contrast';
-import { requireElement } from './dom';
 import { fileBaseName } from './fileName';
 import { ACCEPTED_LOGO_TYPES, loadLogo } from './logo';
 import { buildQrOptions, errorCorrectionFor, exportSizePx, minimumSizePx, tryModuleCount } from './qrOptions';
@@ -26,7 +25,7 @@ import {
 } from './types';
 import type { DownloadExtension, PresetId, QrInput, QrSettings, Scheme } from './types';
 import { setupLogoDrop } from './ui/dropZone';
-import { renderStatus } from './ui/statusView';
+import { createStatusView } from './ui/statusView';
 import { createDesignThumbnails } from './ui/thumbnails';
 import { buildUrl, splitScheme, toQrData } from './url';
 
@@ -48,6 +47,16 @@ interface CodeResult
   pngTooSmallMinimumPx: number | null;
 }
 
+function requireElement<T extends HTMLElement>(id: string): T
+{
+  const element = document.getElementById(id);
+  if (element === null)
+  {
+    throw new Error(`QuickR: element #${id} is missing from index.html.`);
+  }
+  return element as T;
+}
+
 const schemeSelect = requireElement<HTMLSelectElement>('scheme');
 const urlInput = requireElement<HTMLInputElement>('url');
 const controlsForm = requireElement<HTMLFormElement>('controls');
@@ -57,6 +66,7 @@ const swapColorsButton = requireElement<HTMLButtonElement>('swap-colors');
 const foregroundInput = requireElement<HTMLInputElement>('foreground');
 const backgroundInput = requireElement<HTMLInputElement>('background');
 const transparentInput = requireElement<HTMLInputElement>('transparent');
+const logoCard = requireElement<HTMLFieldSetElement>('logo-card');
 const logoInput = requireElement<HTMLInputElement>('logo');
 const logoDrop = requireElement<HTMLLabelElement>('logo-drop');
 const logoLoaded = requireElement<HTMLDivElement>('logo-loaded');
@@ -89,12 +99,15 @@ let logoLoadId = 0;
 let currentInput: QrInput | null = null;
 // Pixel width of the exported file for currentInput; null when the chosen PNG size is too small or there is no code.
 let currentExportPx: number | null = null;
-// Shown until the next successful copy or settings change.
+// Result of the last code render, kept so the copy result can update the status without redrawing the code.
+let lastCode: CodeResult = { urlState: 'empty', pngTooSmallMinimumPx: null };
+// Shown until the next successful copy or render.
 let copyError: string | null = null;
 let preview: QRCodeStyling | null = null;
 let renderTimer: number | undefined;
 let copiedTimer: number | undefined;
 const designThumbnails = createDesignThumbnails(designOptions);
+const statusView = createStatusView(statusList, previewEmpty);
 
 function presetRadios(): NodeListOf<HTMLInputElement>
 {
@@ -241,6 +254,10 @@ function setExportEnabled(enabled: boolean): void
 
 function render(): void
 {
+  // A direct render replaces one still waiting in the debounce.
+  window.clearTimeout(renderTimer);
+  // The copy error described the previous image; any change makes it stale.
+  copyError = null;
   settings = readSettingsFromControls();
   saveSettings(storage, settings);
   marginValue.textContent = `${settings.marginModules} modules`;
@@ -250,18 +267,21 @@ function render(): void
   updateSwatches();
   designThumbnails.update(settings);
 
-  const hasLogo = logoDataUrl !== null;
-  const code = renderCode(hasLogo);
-  const status = previewStatus({
-    urlState: code.urlState,
-    hasLogo,
+  lastCode = renderCode(logoDataUrl !== null);
+  refreshStatus();
+}
+
+function refreshStatus(): void
+{
+  statusView.show(previewStatus({
+    urlState: lastCode.urlState,
+    hasLogo: logoDataUrl !== null,
     logoError,
     contrast: contrastWarnings(settings.foreground, settings.background, settings.transparentBackground),
     scheme: settings.scheme,
-    pngTooSmallMinimumPx: code.pngTooSmallMinimumPx,
+    pngTooSmallMinimumPx: lastCode.pngTooSmallMinimumPx,
     copyError,
-  });
-  renderStatus(statusList, previewEmpty, status);
+  }));
 }
 
 // Draws the preview and updates the export state from the current settings and URL.
@@ -361,7 +381,6 @@ async function loadLogoFile(file: File): Promise<void>
   {
     return;
   }
-  copyError = null;
   if ('error' in result)
   {
     // Keep the previous logo, if any.
@@ -371,7 +390,13 @@ async function loadLogoFile(file: File): Promise<void>
   }
   logoDataUrl = result.dataUrl;
   logoError = null;
+  // The focused file input is about to be hidden; move focus to the control that replaces it.
+  const dropZoneHadFocus = logoDrop.contains(document.activeElement);
   showLogoLoaded(file.name);
+  if (dropZoneHadFocus)
+  {
+    logoRemoveButton.focus();
+  }
   render();
 }
 
@@ -380,7 +405,6 @@ function onLogoRemove(): void
   logoLoadId++;
   logoDataUrl = null;
   logoError = null;
-  copyError = null;
   showLogoLoaded(null);
   // The focused Remove button is now hidden; keep keyboard focus in the logo card.
   logoInput.focus();
@@ -413,7 +437,6 @@ function onSizeCustomChange(): void
 async function download(): Promise<void>
 {
   // Apply a change still waiting in the debounce, so the file matches the controls.
-  window.clearTimeout(renderTimer);
   render();
   if (currentInput === null || currentExportPx === null)
   {
@@ -445,19 +468,18 @@ function showCopied(): void
   {
     copyButton.textContent = COPY_TEXT;
   }, COPIED_FEEDBACK_MS);
-  render();
+  refreshStatus();
 }
 
 function showCopyFailed(): void
 {
   copyError = COPY_ERROR;
-  render();
+  refreshStatus();
 }
 
 function copyImage(): void
 {
   // Apply a change still waiting in the debounce, so the image matches the controls.
-  window.clearTimeout(renderTimer);
   render();
   if (currentInput === null || currentExportPx === null)
   {
@@ -470,8 +492,7 @@ function copyImage(): void
 
 function onSwatchClick(swatch: ColorSwatch): void
 {
-  copyError = null;
-  foregroundInput.value = swatch.foreground.toLowerCase();
+  foregroundInput.value = swatch.foreground;
   backgroundInput.value = SWATCH_BACKGROUND;
   transparentInput.checked = false;
   render();
@@ -479,7 +500,6 @@ function onSwatchClick(swatch: ColorSwatch): void
 
 function onSwapColors(): void
 {
-  copyError = null;
   const foreground = foregroundInput.value;
   foregroundInput.value = backgroundInput.value;
   backgroundInput.value = foreground;
@@ -499,7 +519,6 @@ function onDocumentPaste(event: ClipboardEvent): void
     return;
   }
   event.preventDefault();
-  copyError = null;
   urlInput.value = text;
   urlInput.focus();
   onUrlInput();
@@ -513,12 +532,16 @@ function onDocumentKeyDown(event: KeyboardEvent): void
   }
   // Always suppress the browser's save-page dialog; download() itself skips when there is no valid code.
   event.preventDefault();
+  // A held key repeats keydown; one press saves one file.
+  if (event.repeat)
+  {
+    return;
+  }
   void download();
 }
 
 function onReset(): void
 {
-  copyError = null;
   // URL and logo are content, not settings, so they stay.
   settings = resetSettings(settings);
   saveSettings(storage, settings);
@@ -539,8 +562,6 @@ if (APPLE_PLATFORM_PATTERN.test(navigator.userAgent))
 urlInput.addEventListener('input', onUrlInput);
 controlsForm.addEventListener('input', (event) =>
 {
-  // The copy error described the previous image; any change makes it stale.
-  copyError = null;
   const target = event.target;
   // These controls have their own handlers that schedule the render.
   if (target === urlInput || target === sizeCustomInput || target === logoInput)
@@ -561,7 +582,7 @@ controlsForm.addEventListener('input', (event) =>
 });
 controlsForm.addEventListener('submit', (event) => event.preventDefault());
 logoInput.addEventListener('change', onLogoInputChange);
-setupLogoDrop(logoDrop, (file) => void loadLogoFile(file));
+setupLogoDrop(logoCard, (file) => void loadLogoFile(file));
 logoRemoveButton.addEventListener('click', onLogoRemove);
 for (const radio of sizeRadios())
 {
