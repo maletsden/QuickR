@@ -144,15 +144,6 @@ svg {
   color: var(--accent);
 }
 
-.tag {
-  margin-left: auto;
-  padding: 6px 14px;
-  border-radius: var(--radius-pill);
-  font-size: 13px;
-  font-weight: 600;
-  background: var(--card);
-}
-
 /* Layout */
 
 .layout {
@@ -828,7 +819,8 @@ details[open] > summary.card-head::after {
   text-align: center;
 }
 
-/* About and FAQ: static text below the tool, so search engines have prose to index. */
+/* About and FAQ: static text below the tool, so search engines have prose to index. Answers stay in the page
+   while collapsed, so they are still indexed. */
 
 .about {
   max-width: var(--content-width);
@@ -849,19 +841,21 @@ details[open] > summary.card-head::after {
 }
 
 .faq {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--gap);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--gap) / 2);
 }
 
-.faq-item h3 {
-  margin: 0 0 6px;
+/* Pushes the toggle chevron to the right edge. */
+.faq-question {
+  flex: 1;
+  margin: 0;
   font-size: 16px;
   font-weight: 700;
 }
 
 .faq-item p {
-  margin: 0;
+  margin: 10px 0 0;
   color: var(--muted);
 }
 
@@ -879,8 +873,7 @@ details[open] > summary.card-head::after {
   }
 
   .layout,
-  .card-pair,
-  .faq {
+  .card-pair {
     grid-template-columns: minmax(0, 1fr);
   }
 
