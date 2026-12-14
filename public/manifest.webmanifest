@@ -1,0 +1,17 @@
+{
+  "name": "QuickR – QR Code Generator",
+  "short_name": "QuickR",
+  "description": "Make styled QR codes with a logo and download them as PNG or SVG. Runs in your browser.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#efeff4",
+  "theme_color": "#6d4aff",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

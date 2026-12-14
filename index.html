@@ -3,13 +3,48 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Inline logo: no request for /favicon.ico (no network calls after load). The style keeps the ring visible on dark tab bars.
-         Its colors repeat --ink and --accent from style.css: a favicon cannot read page CSS. -->
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2048%2048'%3E%3Cstyle%3E.ink%7Bstroke:%23111111%7D@media%20(prefers-color-scheme:dark)%7B.ink%7Bstroke:%23ffffff%7D%7D%3C/style%3E%3Crect%20class='ink'%20x='6'%20y='6'%20width='32'%20height='32'%20rx='9'%20fill='none'%20stroke-width='6'/%3E%3Crect%20x='15'%20y='15'%20width='14'%20height='14'%20rx='4'%20fill='%236D4AFF'/%3E%3Cpath%20class='ink'%20d='M31%2031%20L42%2042'%20stroke-width='6'%20stroke-linecap='round'/%3E%3C/svg%3E"
+    <title>QuickR – Free QR Code Generator with Logo, PNG &amp; SVG</title>
+    <meta
+      name="description"
+      content="Free QR code generator that runs in your browser. Add a logo, pick colors and a style, then download PNG or SVG. No sign-up, no tracking, nothing uploaded."
     />
-    <title>QuickR</title>
+    <!-- Search engines, link previews and the sitemap must all name the same absolute URL; base './' cannot produce one. -->
+    <link rel="canonical" href="https://maletsden.github.io/QuickR/" />
+    <!-- A favicon file, not a data URI: search results only show an icon they can crawl. Browsers fetch it during load.
+         Its colors repeat --ink and --accent from style.css: a favicon cannot read page CSS. -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Repeats --accent from style.css. -->
+    <meta name="theme-color" content="#6d4aff" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="QuickR" />
+    <meta property="og:title" content="QuickR – Free QR Code Generator with Logo, PNG &amp; SVG" />
+    <meta property="og:description" content="Make styled QR codes with a logo in your browser. Download PNG or SVG. No sign-up, nothing uploaded." />
+    <meta property="og:url" content="https://maletsden.github.io/QuickR/" />
+    <meta property="og:image" content="https://maletsden.github.io/QuickR/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="QuickR logo next to a sample QR code" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "QuickR",
+        "url": "https://maletsden.github.io/QuickR/",
+        "description": "Free QR code generator that runs in your browser. Add a logo, pick colors and a style, then download PNG or SVG.",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
   </head>
   <body>
     <header class="app-header">
@@ -153,6 +188,44 @@
         </div>
       </section>
     </form>
+
+    <section class="about" aria-labelledby="about-title">
+      <h2 class="about-title" id="about-title">Free QR code generator, no sign-up</h2>
+      <p class="about-lead">
+        QuickR turns any link into a QR code you can print or share. Pick a style, set your colors, add a logo in the
+        middle, and download the code as a PNG image or a scalable SVG file. It runs entirely in your browser.
+      </p>
+      <div class="faq">
+        <section class="card faq-item">
+          <h3>Is QuickR free?</h3>
+          <p>
+            Yes. There is no account, no watermark and no limit on how many codes you make. The codes never expire: each
+            one holds your link directly, with no redirect service in between.
+          </p>
+        </section>
+        <section class="card faq-item">
+          <h3>Is my link uploaded anywhere?</h3>
+          <p>
+            No. The code is drawn on your device. Your link and logo never leave the page, and it makes no network
+            requests after it loads.
+          </p>
+        </section>
+        <section class="card faq-item">
+          <h3>Should I download PNG or SVG?</h3>
+          <p>
+            PNG works everywhere: documents, slides and messages. Choose its size under Advanced. SVG scales to any size
+            without blur, so use it for print and design tools.
+          </p>
+        </section>
+        <section class="card faq-item">
+          <h3>Will the code still scan with a logo?</h3>
+          <p>
+            With a logo, QuickR switches to the highest error correction level, so the code still scans with its center
+            covered. It warns you when the colors have too little contrast for scanners.
+          </p>
+        </section>
+      </div>
+    </section>
     </main>
 
     <script type="module" src="/src/main.ts"></script>

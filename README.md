@@ -1,5 +1,7 @@
 # QuickR
 
+**Live: [maletsden.github.io/QuickR](https://maletsden.github.io/QuickR/)**
+
 QuickR turns a URL into a styled QR code: pick a design preset, colors and an optional center logo, then download it
 as PNG or SVG with one button, or copy it as an image. Size and margin sit under Advanced. Paste a link anywhere on the
 page to fill the URL field, and press Ctrl+S (⌘S on a Mac) to download. Everything runs in the browser: the URL and

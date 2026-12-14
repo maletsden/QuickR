@@ -828,6 +828,43 @@ details[open] > summary.card-head::after {
   text-align: center;
 }
 
+/* About and FAQ: static text below the tool, so search engines have prose to index. */
+
+.about {
+  max-width: var(--content-width);
+  margin: calc(var(--gap) * 3) auto 0;
+}
+
+.about-title {
+  margin: 0 0 8px;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.about-lead {
+  max-width: 70ch;
+  margin: 0 0 var(--gap);
+  color: var(--muted);
+}
+
+.faq {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--gap);
+}
+
+.faq-item h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.faq-item p {
+  margin: 0;
+  color: var(--muted);
+}
+
 @media (max-width: 760px) {
   :root {
     --page-padding: 16px;
@@ -842,7 +879,8 @@ details[open] > summary.card-head::after {
   }
 
   .layout,
-  .card-pair {
+  .card-pair,
+  .faq {
     grid-template-columns: minmax(0, 1fr);
   }
 
