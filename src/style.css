@@ -17,7 +17,8 @@
   --accent: #6d4aff;
   --accent-pale: #e2dcff;
   --muted: #5f6170;
-  --chip: #efeff4;
+  /* Text and icons on --ink and --accent backgrounds. */
+  --on-dark: #ffffff;
   /* Control borders: at least 3:1 against white. */
   --control-border: #8a8c99;
   --preview-text: #c9c9d1;
@@ -38,7 +39,12 @@
   --radius-pill: 999px;
   --control-height: 44px;
   --pill-height: 52px;
-  --export-bar-height: 136px;
+  --format-switch-height: 40px;
+  --format-switch-padding: 4px;
+  --export-bar-gap: 12px;
+  --export-bar-padding-y: 12px;
+  /* The fixed mobile bar holds the format switch and the pills; the shortcut hint is hidden there. */
+  --export-bar-height: calc(var(--format-switch-height) + var(--export-bar-gap) + var(--pill-height) + 2 * var(--export-bar-padding-y));
 
   color-scheme: light;
   font-family: "Plus Jakarta Sans Variable", system-ui, sans-serif;
@@ -71,12 +77,8 @@ select {
   color: inherit;
 }
 
-:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
-}
-
-/* Styled radios, checkbox-free chips and the file input are visually hidden; the ring goes on their visible box. */
+/* Preset, size and format radios and the file input are visually hidden; the ring goes on their visible box. */
+:focus-visible,
 .preset:has(input:focus-visible),
 .chip:has(input:focus-visible),
 .format-switch label:has(input:focus-visible),
@@ -86,7 +88,7 @@ select {
 }
 
 .card-accent :focus-visible {
-  outline-color: var(--card);
+  outline-color: var(--on-dark);
 }
 
 .visually-hidden {
@@ -125,6 +127,10 @@ svg {
   color: var(--ink);
   /* The logo carries its own stroke widths. */
   stroke: none;
+}
+
+.brand-mark-center {
+  fill: var(--accent);
 }
 
 .wordmark {
@@ -190,7 +196,7 @@ svg {
 }
 
 .card-accent {
-  color: var(--card);
+  color: var(--on-dark);
   background: var(--accent);
 }
 
@@ -236,13 +242,10 @@ legend.card-head ~ * {
   flex: none;
   border-radius: 50%;
   color: var(--ink);
-  background: var(--chip);
+  background: var(--surface);
 }
 
-.card-accent .icon-chip {
-  background: var(--card);
-}
-
+.card-accent .icon-chip,
 .card-pale .icon-chip {
   background: var(--card);
 }
@@ -388,7 +391,7 @@ legend.card-head ~ * {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--chip);
+  background: var(--surface);
   cursor: pointer;
 }
 
@@ -584,7 +587,7 @@ details[open] > summary.card-head::after {
 }
 
 .chip input:checked + span {
-  color: var(--card);
+  color: var(--on-dark);
   background: var(--ink);
 }
 
@@ -643,7 +646,12 @@ details[open] > summary.card-head::after {
   max-width: var(--preview-tile-max);
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: var(--radius-inner);
+}
+
+/* With no margin the code reaches the tile edge, and rounded corners would cut into the finder squares. */
+.preview-tile.edge-to-edge {
+  border-radius: 0;
 }
 
 .preview-tile canvas {
@@ -667,14 +675,14 @@ details[open] > summary.card-head::after {
   text-align: center;
 }
 
-/* Faint outline of a code: three finder squares, drawn inline so it costs no request. */
+/* Faint outline of a code: dashed frame and three finder squares, drawn inline so it costs no request. The SVG is
+   a mask, so the color comes from --placeholder-line (a data URL cannot read CSS variables). */
 .preview-empty::before {
   content: "";
   width: 160px;
   aspect-ratio: 1;
-  border: 2px dashed var(--placeholder-line);
-  border-radius: 16px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%233a3a42' stroke-width='4'%3E%3Crect x='14' y='14' width='22' height='22' rx='4'/%3E%3Crect x='64' y='14' width='22' height='22' rx='4'/%3E%3Crect x='14' y='64' width='22' height='22' rx='4'/%3E%3C/svg%3E") center / 100% no-repeat;
+  background: var(--placeholder-line);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 160' fill='none' stroke='black'%3E%3Crect x='1' y='1' width='158' height='158' rx='13' stroke-width='2' stroke-dasharray='6 4'/%3E%3Cg stroke-width='6'%3E%3Crect x='22' y='22' width='35' height='35' rx='6'/%3E%3Crect x='103' y='22' width='35' height='35' rx='6'/%3E%3Crect x='22' y='103' width='35' height='35' rx='6'/%3E%3C/g%3E%3C/svg%3E") center / 100% no-repeat;
 }
 
 .status-region {
@@ -704,7 +712,7 @@ details[open] > summary.card-head::after {
   gap: 6px;
   padding: 6px 12px;
   border-radius: 12px;
-  color: var(--card);
+  color: var(--on-dark);
 }
 
 .badge-ok {
@@ -726,14 +734,15 @@ details[open] > summary.card-head::after {
 .export-bar {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--export-bar-gap);
 }
 
 .format-switch {
   display: inline-flex;
   align-self: flex-start;
+  height: var(--format-switch-height);
   margin: 0;
-  padding: 4px;
+  padding: var(--format-switch-padding);
   border: 0;
   border-radius: var(--radius-pill);
   background: var(--card);
@@ -746,14 +755,15 @@ details[open] > summary.card-head::after {
 
 .format-switch span {
   display: inline-block;
-  padding: 7px 20px;
+  padding: 0 20px;
+  line-height: calc(var(--format-switch-height) - 2 * var(--format-switch-padding));
   border-radius: var(--radius-pill);
   font-size: 14px;
   font-weight: 700;
 }
 
 .format-switch input:checked + span {
-  color: var(--card);
+  color: var(--on-dark);
   background: var(--ink);
 }
 
@@ -790,7 +800,7 @@ details[open] > summary.card-head::after {
   justify-content: space-between;
   padding: 0 8px 0 24px;
   border: 0;
-  color: var(--card);
+  color: var(--on-dark);
   background: var(--ink);
 }
 
@@ -849,7 +859,7 @@ details[open] > summary.card-head::after {
     z-index: 1;
     height: var(--export-bar-height);
     justify-content: center;
-    padding: 12px var(--page-padding);
+    padding: var(--export-bar-padding-y) var(--page-padding);
     border-radius: var(--radius-card) var(--radius-card) 0 0;
     background: var(--card);
     box-shadow: 0 -4px 24px rgb(17 17 17 / 12%);
@@ -860,7 +870,7 @@ details[open] > summary.card-head::after {
     background: var(--surface);
   }
 
-  /* Touch devices rarely have Ctrl+S. */
+  /* The fixed bar is sized without the hint, and narrow screens are mostly touch devices without Ctrl+S. */
   .shortcut-hint {
     display: none;
   }

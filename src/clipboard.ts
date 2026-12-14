@@ -7,7 +7,8 @@ export function canCopyImage(): boolean
 }
 
 // Takes a promise so the write starts inside the click: Safari rejects clipboard writes made after an await.
-export function copyPngBlob(blob: Promise<Blob>): Promise<void>
+// Async so a synchronous failure (no clipboard, ClipboardItem refusing the type) reaches the caller as a rejection.
+export async function copyPngBlob(pngPromise: Promise<Blob>): Promise<void>
 {
-  return navigator.clipboard.write([new ClipboardItem({ [PNG_MIME_TYPE]: blob })]);
+  await navigator.clipboard.write([new ClipboardItem({ [PNG_MIME_TYPE]: pngPromise })]);
 }

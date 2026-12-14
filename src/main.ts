@@ -23,7 +23,7 @@ import {
   SIZE_PX_MAX,
   SIZE_PX_MIN,
 } from './types';
-import type { DownloadExtension, PresetId, QrInput, QrSettings, Scheme } from './types';
+import type { DownloadFormat, PresetId, QrInput, QrSettings, Scheme } from './types';
 import { setupLogoDrop } from './ui/dropZone';
 import { createStatusView } from './ui/statusView';
 import { createDesignThumbnails } from './ui/thumbnails';
@@ -227,7 +227,7 @@ function readSettingsFromControls(): QrSettings
     marginModules: Number(marginInput.value),
     sizePx: readSizeFromControls(),
     scheme: schemeSelect.value as Scheme,
-    format: checkedFormat === null ? settings.format : (checkedFormat.value as DownloadExtension),
+    format: checkedFormat === null ? settings.format : (checkedFormat.value as DownloadFormat),
   };
 }
 
@@ -321,6 +321,7 @@ function renderCode(hasLogo: boolean): CodeResult
   }
   previewTile.hidden = false;
   previewTile.classList.toggle('transparent', settings.transparentBackground);
+  previewTile.classList.toggle('edge-to-edge', settings.marginModules === 0);
 
   const minimumPngSizePx = minimumSizePx(moduleCount, settings.marginModules);
   currentExportPx = exportSizePx(settings.format, settings.sizePx, minimumPngSizePx);
@@ -358,8 +359,8 @@ function onLogoInputChange(): void
   void loadLogoFile(file);
 }
 
-// Null file name shows the empty drop zone.
-function showLogoLoaded(fileName: string | null): void
+// Shows the loaded logo's thumbnail and name, or the empty drop zone when fileName is null.
+function updateLogoCard(fileName: string | null): void
 {
   logoDrop.hidden = fileName !== null;
   logoLoaded.hidden = fileName === null;
@@ -392,7 +393,7 @@ async function loadLogoFile(file: File): Promise<void>
   logoError = null;
   // The focused file input is about to be hidden; move focus to the control that replaces it.
   const dropZoneHadFocus = logoDrop.contains(document.activeElement);
-  showLogoLoaded(file.name);
+  updateLogoCard(file.name);
   if (dropZoneHadFocus)
   {
     logoRemoveButton.focus();
@@ -405,7 +406,7 @@ function onLogoRemove(): void
   logoLoadId++;
   logoDataUrl = null;
   logoError = null;
-  showLogoLoaded(null);
+  updateLogoCard(null);
   // The focused Remove button is now hidden; keep keyboard focus in the logo card.
   logoInput.focus();
   render();
@@ -442,10 +443,10 @@ async function download(): Promise<void>
   {
     return;
   }
-  const extension = currentInput.settings.format;
-  const type = extension === 'png' ? 'canvas' : 'svg';
+  const format = currentInput.settings.format;
+  const type = format === 'png' ? 'canvas' : 'svg';
   const code = new QRCodeStyling(buildQrOptions(currentInput, currentExportPx, type));
-  await code.download({ name: fileBaseName(currentInput.data), extension });
+  await code.download({ name: fileBaseName(currentInput.data), extension: format });
 }
 
 async function rasterPng(code: QRCodeStyling): Promise<Blob>
@@ -473,6 +474,9 @@ function showCopied(): void
 
 function showCopyFailed(): void
 {
+  // A failure after a quick earlier success must not leave 'Copied' on the button.
+  window.clearTimeout(copiedTimer);
+  copyButton.textContent = COPY_TEXT;
   copyError = COPY_ERROR;
   refreshStatus();
 }

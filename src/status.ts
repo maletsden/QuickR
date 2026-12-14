@@ -61,7 +61,6 @@ function warning(text: string): StatusBadge
 
 export function previewStatus(input: StatusInput): PreviewStatus
 {
-  const badges: StatusBadge[] = [];
   // A logo error comes from the logo pick, not the code, so it shows even without a code.
   const logoBadges = input.logoError === null ? [] : [warning(input.logoError)];
   if (input.urlState !== 'ok')
@@ -69,6 +68,7 @@ export function previewStatus(input: StatusInput): PreviewStatus
     return { emptyText: emptyTextFor(input), badges: logoBadges };
   }
 
+  const badges: StatusBadge[] = [];
   // The http note and PNG size do not affect whether the code scans, so they keep the Scannable badge.
   if (input.contrast.length === 0)
   {

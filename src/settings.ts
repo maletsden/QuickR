@@ -1,6 +1,6 @@
 import {
   DEFAULT_SETTINGS,
-  DOWNLOAD_EXTENSIONS,
+  DOWNLOAD_FORMATS,
   MARGIN_MODULES_MAX,
   MARGIN_MODULES_MIN,
   PRESET_IDS,
@@ -8,7 +8,7 @@ import {
   SIZE_PX_MAX,
   SIZE_PX_MIN,
 } from './types';
-import type { DownloadExtension, PresetId, QrSettings, Scheme } from './types';
+import type { PresetId, QrSettings } from './types';
 
 export const SETTINGS_STORAGE_KEY = 'qr-generator.settings';
 
@@ -24,19 +24,14 @@ function isIntegerInRange(value: unknown, min: number, max: number): value is nu
   return Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
 }
 
+function isOneOf<T>(allowed: readonly T[], value: unknown): value is T
+{
+  return (allowed as readonly unknown[]).includes(value);
+}
+
 export function isPresetId(value: unknown): value is PresetId
 {
-  return (PRESET_IDS as readonly unknown[]).includes(value);
-}
-
-function isScheme(value: unknown): value is Scheme
-{
-  return (SCHEMES as readonly unknown[]).includes(value);
-}
-
-function isDownloadExtension(value: unknown): value is DownloadExtension
-{
-  return (DOWNLOAD_EXTENSIONS as readonly unknown[]).includes(value);
+  return isOneOf(PRESET_IDS, value);
 }
 
 // Each field falls back to its default on its own, so one stale field does not reset the rest.
@@ -53,8 +48,8 @@ function sanitizeSettings(stored: Record<string, unknown>): QrSettings
       ? stored.marginModules
       : DEFAULT_SETTINGS.marginModules,
     sizePx: isIntegerInRange(stored.sizePx, SIZE_PX_MIN, SIZE_PX_MAX) ? stored.sizePx : DEFAULT_SETTINGS.sizePx,
-    scheme: isScheme(stored.scheme) ? stored.scheme : DEFAULT_SETTINGS.scheme,
-    format: isDownloadExtension(stored.format) ? stored.format : DEFAULT_SETTINGS.format,
+    scheme: isOneOf(SCHEMES, stored.scheme) ? stored.scheme : DEFAULT_SETTINGS.scheme,
+    format: isOneOf(DOWNLOAD_FORMATS, stored.format) ? stored.format : DEFAULT_SETTINGS.format,
   };
 }
 
